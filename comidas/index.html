@@ -222,6 +222,13 @@
     border-radius:9px; padding:8px; width:100%; cursor:pointer; font-weight:600; font-size:13px; margin-top:2px;
   }
   .form-actions{ display:flex; gap:8px; margin-top:14px; }
+  .from-link{ padding-bottom:14px; border-bottom:1px dashed var(--line); margin-bottom:14px; }
+  .from-link-row{ display:flex; gap:6px; }
+  .from-link-row input{ flex:1; min-width:0; }
+  .from-link-row .btn{ flex:none; }
+  .from-link-status{ font-size:13px; color:var(--pine); margin:6px 0 0; line-height:1.4; }
+  .from-link-status:empty{ display:none; }
+  .from-link-status.warn{ color:var(--red); }
 
   .recipe-card{
     background:var(--card);
@@ -396,6 +403,72 @@
   details.recipe-form[open] > summary{ margin-bottom:14px; }
   details.recipe-form[open] > summary::after{ transform:rotate(180deg); }
 
+  /* ---------- Batch cooking ---------- */
+  .bt-card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .bt-card h2{ font-size:18px; color:var(--pine); margin-bottom:4px; }
+  .bt-hint{ font-size:13px; color:var(--ink-soft); margin:0 0 12px; }
+  .bt-days{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+  .bt-day{ position:relative; }
+  .bt-day input{ position:absolute; opacity:0; }
+  .bt-day label{ display:block; text-align:center; border:1px solid var(--line); border-radius:10px; padding:8px 2px; cursor:pointer; background:var(--paper); }
+  .bt-day label b{ display:block; font:600 12px 'IBM Plex Mono',monospace; }
+  .bt-day label small{ display:block; font-size:11px; color:var(--ink-soft); }
+  .bt-day input:checked + label{ background:var(--pine); border-color:var(--pine); color:var(--paper); }
+  .bt-day input:checked + label small{ color:#CBD8CD; }
+  .bt-day input:disabled + label{ opacity:.4; cursor:default; }
+  .bt-day input:focus-visible + label{ outline:2px solid var(--mustard); outline-offset:1px; }
+  .bt-dishes{ list-style:none; margin:12px 0 0; padding:0; display:grid; gap:6px; }
+  .bt-dishes li{ display:flex; gap:10px; align-items:baseline; font-size:14px; }
+  .bt-dishes .tag{ font:600 11px 'IBM Plex Mono',monospace; color:var(--ink-soft); width:78px; flex:none; text-transform:uppercase; }
+  .bt-x{ font:600 11px 'IBM Plex Mono',monospace; background:var(--card-2); border-radius:5px; padding:1px 5px; color:var(--pine); }
+  .bt-go{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px; }
+  .bt-status{ font-size:13.5px; color:var(--pine); margin:10px 0 0; min-height:1.2em; }
+  .bt-badge{ display:inline-flex; gap:6px; align-items:center; font:600 11.5px 'IBM Plex Mono',monospace; border-radius:999px; padding:4px 10px; margin-bottom:10px; }
+  .bt-badge.ai{ background:#E8EFE6; color:var(--pine); }
+  .bt-badge.off{ background:var(--card-2); color:var(--mustard-dark); }
+  .bt-stats{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:6px 0 14px; }
+  .bt-stat{ background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+  .bt-stat b{ display:block; font:600 20px 'Fraunces',serif; color:var(--pine); white-space:nowrap; }
+  .bt-stat span{ font-size:12px; color:var(--ink-soft); }
+  .bt-lanes{ display:grid; grid-template-columns:72px minmax(0,1fr); gap:6px 10px; align-items:center; }
+  .bt-lane{ font:600 11px 'IBM Plex Mono',monospace; color:var(--ink-soft); text-transform:uppercase; }
+  .bt-track{ position:relative; height:calc(30px * var(--rows,1)); background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--line) calc(25% - 1px) 25%); border-radius:6px; }
+  .bt-blk{ position:absolute; height:26px; border-radius:6px; padding:0 6px; font-size:11.5px; font-weight:600; display:flex; align-items:center; overflow:hidden; white-space:nowrap; color:#fff; }
+  .k-prep{ background:#8A7E62; } .k-horno{ background:var(--red); } .k-fuego{ background:var(--mustard-dark); } .k-sarten{ background:var(--pine-light); } .k-frio{ background:#2C5B72; } .k-env{ background:var(--pine); }
+  .bt-axis{ grid-column:2; display:flex; justify-content:space-between; font:11px 'IBM Plex Mono',monospace; color:var(--ink-soft); }
+  .bt-shared{ list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+  .bt-shared li{ background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .bt-shared b{ display:block; }
+  .bt-shared small{ color:var(--ink-soft); font-size:12.5px; }
+  .bt-steps{ list-style:none; margin:0; padding:0; }
+  .bt-steps li{ border-top:1px solid var(--line); }
+  .bt-steps li:first-child{ border-top:0; }
+  .bt-steps label{ display:grid; grid-template-columns:22px 52px minmax(0,1fr); gap:10px; padding:10px 0; cursor:pointer; align-items:start; }
+  .bt-steps input{ width:20px; height:20px; accent-color:var(--pine); margin:1px 0 0; }
+  .bt-steps .t{ font:600 12px 'IBM Plex Mono',monospace; color:var(--pine); white-space:nowrap; padding-top:2px; }
+  .bt-steps .who{ display:block; font-size:12px; color:var(--ink-soft); }
+  .bt-steps input:checked ~ span{ opacity:.45; text-decoration:line-through; }
+  .bt-prog{ height:6px; background:var(--card-2); border-radius:99px; margin:4px 0 10px; overflow:hidden; }
+  .bt-prog i{ display:block; height:100%; background:var(--mustard); width:0; transition:width .3s; }
+  .bt-tupper{ list-style:none; margin:0; padding:0; }
+  .bt-tupper li{ display:grid; grid-template-columns:90px minmax(0,1fr) auto; gap:10px; align-items:center; padding:8px 0; border-top:1px dashed var(--line); }
+  .bt-tupper li:first-child{ border-top:0; }
+  .bt-tupper .d{ font:600 12px 'IBM Plex Mono',monospace; color:var(--ink-soft); }
+  .bt-chip{ font-size:11.5px; font-weight:600; border-radius:999px; padding:3px 9px; white-space:nowrap; }
+  .c-nev{ background:#E8EFE6; color:var(--pine); } .c-con{ background:#DCE9EF; color:#2C5B72; } .c-dia{ background:var(--red-soft); color:var(--red); }
+  .bt-note{ font-size:13px; background:var(--card-2); border-left:3px solid var(--mustard); border-radius:8px; padding:9px 12px; margin:10px 0 0; }
+  .bt-buy{ margin-top:12px; }
+  .bt-buy summary{ cursor:pointer; font-weight:600; font-size:14px; color:var(--pine); }
+  .bt-buy ul{ list-style:none; margin:8px 0 0; padding:0; columns:2 160px; font-size:13.5px; }
+  .bt-buy li{ break-inside:avoid; padding:2px 0; }
+  .bt-buy li span{ color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; font-size:12px; }
+  @media (max-width:480px){
+    .bt-lanes{ grid-template-columns:56px minmax(0,1fr); }
+    .bt-tupper li{ grid-template-columns:72px minmax(0,1fr); }
+    .bt-tupper .bt-chip{ grid-column:2; justify-self:start; }
+    .bt-steps label{ grid-template-columns:22px 46px minmax(0,1fr); }
+  }
+
   /* Casa: volver a la portada */
   .home-btn{
     position:absolute; top:18px; right:58px;
@@ -427,6 +500,7 @@
     <button data-view="plan" class="active">Planificación</button>
     <button data-view="recipes">Recetas</button>
     <button data-view="shopping">Compra</button>
+    <button data-view="batch">Batch</button>
   </nav>
 </header>
 
@@ -459,6 +533,14 @@
 
     <details class="recipe-form" id="recipeFormBox">
       <summary id="recipeFormTitle">＋ Nueva receta</summary>
+      <div class="field from-link">
+        <label for="rFromLink">✨ Rellenar desde un enlace</label>
+        <div class="from-link-row">
+          <input type="text" id="rFromLink" inputmode="url" enterkeyhint="go" autocomplete="off" placeholder="Enlace de YouTube o de una web de recetas">
+          <button type="button" class="btn btn-primary btn-sm" id="rFromLinkBtn">Rellenar</button>
+        </div>
+        <p class="from-link-status" id="rFromLinkStatus" role="status"></p>
+      </div>
       <div class="field">
         <label for="rName">Nombre del plato</label>
         <input type="text" id="rName" placeholder="Ej. Lentejas con verduras">
@@ -496,6 +578,20 @@
   </section>
 
   <!-- COMPRA -->
+  <section id="view-batch" class="view">
+    <div class="bt-card">
+      <h2>¿Qué días cocinas?</h2>
+      <p class="bt-hint" id="btWeek">Marca los días de la semana que quieres dejar hechos en esta sesión.</p>
+      <div class="bt-days" id="btDays"></div>
+      <ul class="bt-dishes" id="btDishes"></ul>
+      <div class="bt-go">
+        <button class="btn btn-primary" id="btGen">✨ Preparar plan</button>
+      </div>
+      <p class="bt-status" id="btStatus" role="status"></p>
+    </div>
+    <div id="btPlan"></div>
+  </section>
+
   <section id="view-shopping" class="view">
     <div class="receipt-wrap">
       <div class="receipt-top"></div>
@@ -665,7 +761,9 @@
       if(!LECTURAS.includes(action) && PERMISO === 'ver'){
         throw new Error('Solo puedes ver Comidas, no modificarla.');
       }
-      const ctrl = new Promise((_, reject)=>setTimeout(()=>reject(new Error('Tiempo de espera agotado (30s). Comprueba tu conexión.')), 30000));
+      // Leer un vídeo con Gemini puede tardar bastante más que el resto de llamadas.
+      const espera = action === 'recetaDesdeEnlace' ? 120 : 30;
+      const ctrl = new Promise((_, reject)=>setTimeout(()=>reject(new Error(`Tiempo de espera agotado (${espera}s). Comprueba tu conexión.`)), espera * 1000));
       const j = await Promise.race([Casa.llamar('comidas', action, payload || {}), ctrl]);
       return j.datos;
     },
@@ -805,6 +903,7 @@
     renderIngRows_ifEmpty();
     renderRecipeList();
     renderShopping();
+    renderBatch();
   }
 
   // ---------- TABS ----------
@@ -1123,6 +1222,8 @@
     addIngRow();
     document.getElementById('rSteps').value = '';
     document.getElementById('rLink').value = '';
+    document.getElementById('rFromLink').value = '';
+    setFromLinkStatus('');
     editingRecipeId = null;
     document.getElementById('saveRecipeBtn').textContent = 'Guardar receta';
     document.getElementById('cancelEditBtn').style.display = 'none';
@@ -1182,6 +1283,74 @@
     if(e.target.id === 'detailsOverlay') closeDetailsModal();
   });
 
+  // ---------- Rellenar una receta desde un enlace (Gemini, por el script Casa) ----------
+  // Sin conexión, sin permiso o si Gemini falla, deja el enlace puesto para rellenarla a mano.
+  function setFromLinkStatus(msg, warn){
+    const el = document.getElementById('rFromLinkStatus');
+    el.textContent = msg || '';
+    el.classList.toggle('warn', !!warn);
+  }
+  // Clave para comparar enlaces: el id del vídeo de YouTube o la URL sin «www», parámetros ni barra final.
+  function linkKey(url){
+    const u = String(url || '').trim();
+    const yt = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i);
+    if(yt) return 'yt:' + yt[1];
+    return u.toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  }
+  function sameLinkRecipe(url, exceptId){
+    const k = linkKey(url);
+    return k ? state.recipes.find(r => r.id !== exceptId && r.link && linkKey(r.link) === k) : null;
+  }
+  function knownIngredientNames(){
+    const seen = new Map();
+    state.recipes.forEach(r => (r.ingredients || []).forEach(i => {
+      const n = (i.name || '').trim();
+      if(n && !seen.has(normalizeSearch(n))) seen.set(normalizeSearch(n), n);
+    }));
+    return [...seen.values()].slice(0, 400);
+  }
+  function formHasContent(){
+    return !!(document.getElementById('rName').value.trim() || collectIngredients().length || document.getElementById('rSteps').value.trim());
+  }
+  async function fillFromLink(){
+    const input = document.getElementById('rFromLink');
+    const btn = document.getElementById('rFromLinkBtn');
+    let url = input.value.trim();
+    if(!url){ setFromLinkStatus('Pega primero el enlace del vídeo o de la web.', true); input.focus(); return; }
+    if(!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    if(!/^https?:\/\/[^\s]+\.[^\s]+$/i.test(url)){ setFromLinkStatus('Eso no parece un enlace.', true); return; }
+    if(formHasContent() && !confirm('El formulario ya tiene datos. ¿Los sustituyo por los del enlace?')) return;
+    document.getElementById('rLink').value = url;
+    const dup = sameLinkRecipe(url, editingRecipeId);
+    const dupMsg = dup ? ` Ojo: ya tienes «${dup.name}» con este mismo enlace.` : '';
+
+    if(!(conectado() && navigator.onLine && PERMISO !== 'ver')){
+      setFromLinkStatus((navigator.onLine ? 'Sin conexión con Casa' : 'Sin internet') + ': he puesto el enlace abajo; rellena el resto a mano.' + dupMsg, true);
+      return;
+    }
+    btn.disabled = true; input.disabled = true;
+    const old = btn.textContent; btn.textContent = 'Leyendo…';
+    setFromLinkStatus(/youtu\.?be/i.test(url) ? 'Gemini está viendo el vídeo… (puede tardar hasta un minuto)' : 'Gemini está leyendo la web…');
+    try{
+      const r = await API.call('recetaDesdeEnlace', { enlace: url, ingredientes: knownIngredientNames() });
+      document.getElementById('rName').value = r.name || '';
+      document.getElementById('rMeal').value = MEAL_LABEL[r.meal] ? r.meal : 'ambas';
+      document.getElementById('ingRows').innerHTML = '';
+      (r.ingredients && r.ingredients.length ? r.ingredients : [{}]).forEach(i => addIngRow(i.name !== undefined ? { name:i.name, qty:i.qty || '', unit:i.unit || '', cat: CATEGORIES.includes(i.cat) ? i.cat : 'Otros' } : undefined));
+      document.getElementById('rSteps').value = r.steps || '';
+      document.getElementById('rLink').value = r.link || url;
+      input.value = '';
+      const n = (r.ingredients || []).length;
+      setFromLinkStatus(`✨ Listo: ${n} ingrediente${n === 1 ? '' : 's'}${r.steps ? ' y la elaboración' : ''}. Revísalo y pulsa «${document.getElementById('saveRecipeBtn').textContent}».` + dupMsg, !!dup);
+    }catch(err){
+      setFromLinkStatus('Gemini no ha podido leer el enlace (' + err.message + '). He puesto el enlace abajo; rellena el resto a mano.' + dupMsg, true);
+    }finally{
+      btn.disabled = false; input.disabled = false; btn.textContent = old;
+    }
+  }
+  document.getElementById('rFromLinkBtn').addEventListener('click', fillFromLink);
+  document.getElementById('rFromLink').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); fillFromLink(); } });
+
   document.getElementById('saveRecipeBtn').addEventListener('click', async ()=>{
     const name = document.getElementById('rName').value.trim();
     if(!name){ showToast('Ponle un nombre al plato'); return; }
@@ -1189,6 +1358,8 @@
     const meal = document.getElementById('rMeal').value;
     const steps = document.getElementById('rSteps').value.trim();
     const link = document.getElementById('rLink').value.trim();
+    const dup = link && sameLinkRecipe(link, editingRecipeId);
+    if(dup && !confirm(`Ya tienes «${dup.name}» con este mismo enlace. ¿Guardar otra receta igualmente?`)) return;
 
     let recipe;
     if(editingRecipeId){
@@ -1286,6 +1457,8 @@
     (r.ingredients.length ? r.ingredients : [{}]).forEach(i => addIngRow(i));
     document.getElementById('rSteps').value = r.steps || '';
     document.getElementById('rLink').value = r.link || '';
+    document.getElementById('rFromLink').value = '';
+    setFromLinkStatus('');
     document.getElementById('saveRecipeBtn').textContent = 'Guardar cambios';
     document.getElementById('cancelEditBtn').style.display = 'inline-flex';
     document.getElementById('recipeFormTitle').textContent = '✎ Editar «' + r.name + '»';
@@ -1443,6 +1616,237 @@
   function escapeHtml(str){
     return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
+
+  // ---------- BATCH COOKING ----------
+  // Se eligen los días de la semana planificada que se cocinan en una sesión. Gemini (a través
+  // del script Casa) dice dónde se cocina cada receta, cuánto tarda y cuánto aguanta, y qué se
+  // hace una sola vez; si no se puede (sin conexión, sin permiso, error), salen de reglas
+  // sencillas. Con eso se dibuja el plan: carriles, orden de trabajo, táperes y compra.
+  const BT_EQ = { prep:'Preparar', horno:'Horno', fuego:'Fuego', sarten:'Sartén', frio:'Frío', env:'Envasar' };
+  const BT_CACHE = 'sc_batch';
+  let btSel = null;     // índices de los días elegidos (0 = lunes)
+  let btWeek = null;    // semana a la que se refiere btSel
+
+  const btFmt = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+  const btNorm = t => normalizeSearch(String(t || '')).replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  function btStore(){ try{ return JSON.parse(localStorage.getItem(BT_CACHE)) || {}; }catch(e){ return {}; } }
+  function btSave(data){ try{ const all = btStore(); all[weekId(state.weekStart)] = data; localStorage.setItem(BT_CACHE, JSON.stringify(all)); }catch(e){} }
+
+  // Comidas de los días elegidos, y cuántas veces sale cada receta.
+  function btMeals(){
+    const meals = [];
+    btSel.forEach(i => ['comida','cena'].forEach((meal, k) => {
+      const rid = state.weekPlan[DAYS[i]] && state.weekPlan[DAYS[i]][meal];
+      const r = rid && state.recipes.find(x => x.id === rid);
+      if(r) meals.push({ i, k, r });
+    }));
+    const count = {};
+    meals.forEach(m => count[m.r.id] = (count[m.r.id] || 0) + 1);
+    const recipes = Object.keys(count).map(id => state.recipes.find(r => r.id === id));
+    return { meals, count, recipes };
+  }
+
+  function btDefaultDays(){
+    // Los tres próximos días con algo planificado (desde mañana si es esta semana).
+    const today = new Date(); today.setHours(0,0,0,0);
+    const has = i => ['comida','cena'].some(m => state.weekPlan[DAYS[i]] && state.weekPlan[DAYS[i]][m]);
+    const future = [0,1,2,3,4,5,6].filter(i => has(i) && addDays(state.weekStart, i) > today);
+    return (future.length ? future : [0,1,2,3,4,5,6].filter(has)).slice(0, 3);
+  }
+
+  function renderBatch(){
+    const wid = weekId(state.weekStart);
+    const saved = btStore()[wid];
+    if(btWeek !== wid){ btWeek = wid; btSel = saved ? saved.days : btDefaultDays(); }
+    document.getElementById('btWeek').textContent = `Semana del ${fmtShort(state.weekStart)} al ${fmtShort(addDays(state.weekStart, 6))}. Marca los días que quieres dejar hechos en esta sesión.`;
+    document.getElementById('btDays').innerHTML = DAYS.map((d, i) => {
+      const has = ['comida','cena'].some(m => state.weekPlan[d] && state.weekPlan[d][m]);
+      return `<div class="bt-day"><input type="checkbox" id="btd${i}" value="${i}"${btSel.includes(i) ? ' checked' : ''}${has ? '' : ' disabled'}>
+        <label for="btd${i}"><b>${d.slice(0, 3)}</b><small>${addDays(state.weekStart, i).getDate()}</small></label></div>`;
+    }).join('');
+    const { meals, count, recipes } = btMeals();
+    const rep = recipes.filter(r => count[r.id] > 1);
+    document.getElementById('btDishes').innerHTML = btSel.length
+      ? btSel.map(i => `<li><span class="tag">${DAYS[i].slice(0, 3)} ${addDays(state.weekStart, i).getDate()}</span><span>${['comida','cena'].map(m => {
+          const r = state.recipes.find(x => x.id === (state.weekPlan[DAYS[i]] || {})[m]); return r ? escapeHtml(r.name) : null; }).filter(Boolean).join(' · ') || '—'}</span></li>`).join('')
+        + `<li><span class="tag">En total</span><span><b>${recipes.length} ${recipes.length === 1 ? 'receta' : 'recetas'}</b> para ${meals.length} ${meals.length === 1 ? 'comida' : 'comidas'} ${rep.map(r => `<span class="bt-x">${escapeHtml(r.name.split(' ')[0])} ×${count[r.id]}</span>`).join(' ')}</span></li>`
+      : `<li><span class="tag">—</span><span>${[0,1,2,3,4,5,6].some(i => ['comida','cena'].some(m => state.weekPlan[DAYS[i]] && state.weekPlan[DAYS[i]][m])) ? 'Marca al menos un día.' : 'Primero planifica algún plato en Planificación.'}</span></li>`;
+    document.getElementById('btGen').disabled = !meals.length;
+    const same = saved && saved.plan && saved.days.join() === btSel.join();
+    if(same) btRenderPlan(saved.plan, saved.done || []);
+    else document.getElementById('btPlan').innerHTML = '';
+  }
+
+  // ----- Plan de respaldo: reglas sencillas sobre ingredientes y elaboración -----
+  function btGuess(r){
+    const t = btNorm(r.name + ' ' + (r.steps || ''));
+    const equipo = /horn|gratin|asad/.test(t) ? 'horno'
+      : /sarten|plancha|frei|frit|tortilla|salte/.test(t) ? 'sarten'
+      : /ensalada|crudo|en frio|gazpacho|salmorejo/.test(t) && !/cuec|hierv|coc/.test(t) ? 'frio' : 'fuego';
+    let min = 0;
+    (String(r.steps || '').match(/(\d+)\s*(h|hora|horas|min|minutos?)\b/gi) || []).forEach(x => {
+      const n = parseInt(x, 10); min += /h/i.test(x.replace(/\d+\s*/, '')[0]) ? n * 60 : n;
+    });
+    if(!min) min = { horno:45, fuego:40, sarten:20, frio:15 }[equipo];
+    return { equipo, minutos: Math.max(10, Math.min(240, min)), nevera: equipo === 'frio' ? 2 : 3, congelar: null, nota: '' };
+  }
+  const BT_VERB = [[/cebolla|ajo|pimiento|puerro|perejil|cebolleta|chalota/, 'Picar'], [/patata|zanahoria|calabaza|boniato|nabo/, 'Pelar y cortar'],
+    [/calabacin|berenjena|tomate|brocoli|coliflor|champin|seta/, 'Lavar y cortar'], [/arroz|pasta|macarron|espagueti|fideo|quinoa|cuscus/, 'Cocer junto'],
+    [/pollo|ternera|cerdo|carne|pavo|conejo/, 'Trocear']];
+  function btSharedGuess(recipes, count){
+    const map = {};
+    recipes.forEach(r => (r.ingredients || []).forEach(ing => {
+      const k = btNorm(ing.name); if(!k) return;
+      const e = map[k] || (map[k] = { name: ing.name.trim(), by: new Set(), qty: 0, unit: (ing.unit || '').trim(), num: true });
+      e.by.add(r.id);
+      const q = parseFloat(String(ing.qty || '').replace(',', '.'));
+      if(!isNaN(q) && (ing.unit || '').trim() === e.unit) e.qty += q * count[r.id]; else e.num = false;
+    }));
+    return Object.entries(map).filter(([, e]) => e.by.size > 1).map(([k, e]) => {
+      const verb = (BT_VERB.find(([re]) => re.test(k)) || [null, 'Preparar'])[1];
+      const qty = e.num && e.qty ? ` (${trimNum(e.qty)}${e.unit ? ' ' + e.unit : ''})` : '';
+      return { texto: `${verb} de una vez: ${e.name.toLowerCase()}${qty}`, recetas: [...e.by] };
+    }).slice(0, 8);
+  }
+
+  // ----- Plan a partir de los datos de cada receta (de Gemini o de las reglas) -----
+  function btBuild(info, tareas, ai){
+    const { meals, count, recipes } = btMeals();
+    const name = id => (recipes.find(r => r.id === id) || {}).name || '';
+    const shared = tareas.map(t => ({ texto: t.texto, por: t.recetas.map(name).filter(Boolean) }));
+    const prep = Math.max(10, 5 + shared.length * 5);
+    const lanes = { prep: [{ a: 0, b: prep, n: 'Picar y pelar' }], horno: [], fuego: [], sarten: [], frio: [], env: [] };
+    const byEq = {};
+    recipes.forEach(r => (byEq[info[r.id].equipo] = byEq[info[r.id].equipo] || []).push(r));
+    let end = prep;
+    Object.entries(byEq).forEach(([eq, rs]) => {
+      rs.sort((a, b) => info[b.id].minutos - info[a.id].minutos);
+      let t = prep;
+      const short = r => r.name.split(' ').slice(0, 2).join(' ');
+      if(eq === 'horno' && ai){ // todo al horno a la vez: terminan juntos
+        const m = Math.max(...rs.map(r => info[r.id].minutos));
+        rs.forEach(r => lanes.horno.push({ a: t + m - info[r.id].minutos, b: t + m, n: short(r), r })); t += m;
+      } else if(eq === 'fuego'){ // dos fuegos con Gemini, uno con las reglas
+        const free = Array(ai ? 2 : 1).fill(prep);
+        rs.forEach(r => { const f = free.indexOf(Math.min(...free)); lanes.fuego.push({ a: free[f], b: free[f] + info[r.id].minutos, n: short(r), r }); free[f] += info[r.id].minutos; });
+        t = Math.max(...free);
+      } else rs.forEach(r => { lanes[eq].push({ a: t, b: t + info[r.id].minutos, n: short(r), r }); t += info[r.id].minutos; });
+      end = Math.max(end, t);
+    });
+    lanes.env.push({ a: end, b: end + 15, n: 'Táperes' });
+    const prepTasks = shared.filter(x => !/horno|hornea/i.test(x.texto)).map(x => x.texto);
+    const steps = [{ t: 0, txt: 'Preparar todo lo compartido', who: prepTasks.join(' · ') || 'Lava, pela y pica lo de todas las recetas' }];
+    ['horno','fuego','sarten','frio'].forEach(eq => lanes[eq].forEach(x => {
+      const d = info[x.r.id];
+      steps.push({ t: x.a, txt: `${BT_EQ[eq]}: ${x.r.name}`, who: [`${d.minutos} min`, d.nota].filter(Boolean).join(' · ') });
+    }));
+    steps.sort((a, b) => a.t - b.t);
+    steps.push({ t: end, txt: 'Enfriar, repartir y etiquetar', who: `${meals.length} táperes, con el día y el plato` });
+    const first = Math.min(...meals.map(m => m.i));
+    const tupper = meals.map(m => {
+      const d = info[m.r.id], days = m.i - first + 1;
+      const where = days <= d.nevera ? ['c-nev', `Nevera · ${d.nevera} días`]
+        : d.congelar === true ? ['c-con', 'Congelar · sácalo la noche antes']
+        : d.congelar === false ? ['c-dia', 'Mejor cocinarlo ese día'] : ['c-dia', 'Comprueba si se puede congelar'];
+      return { d: `${DAYS[m.i].slice(0, 3)} ${m.k ? 'cena' : 'comida'}`, n: m.r.name, where };
+    });
+    return { ai, shared, lanes, total: end + 15, steps, tupper, meals: meals.length };
+  }
+
+  function btRenderPlan(p, done){
+    const pct = m => `${(m / p.total) * 100}%`;
+    const lanesHtml = Object.entries(p.lanes).filter(([, b]) => b.length).map(([eq, b]) => {
+      const ends = [];
+      const rows = b.slice().sort((x, y) => x.a - y.a).map(x => { let r = ends.findIndex(e => e <= x.a); if(r < 0) r = ends.length; ends[r] = x.b; return { ...x, row: r }; });
+      return `<span class="bt-lane">${BT_EQ[eq]}</span><div class="bt-track" style="--rows:${ends.length}">${rows.map(x =>
+        `<span class="bt-blk k-${eq}" style="top:${2 + x.row * 30}px;left:${pct(x.a)};width:calc(${pct(x.b - x.a)} - 2px)" title="${escapeHtml(x.n)}">${escapeHtml(x.n)}</span>`).join('')}</div>`;
+    }).join('');
+    const buy = btShopping();
+    document.getElementById('btPlan').innerHTML = `
+      <div class="bt-card">
+        <span class="bt-badge ${p.ai ? 'ai' : 'off'}">${p.ai ? '✨ Plan de Gemini' : '⚙️ Plan automático'}</span>
+        <h2>Tu sesión de cocina</h2>
+        <div class="bt-stats">
+          <div class="bt-stat"><b>${btFmt(p.total)}</b><span>de cocina en total</span></div>
+          <div class="bt-stat"><b>${p.meals}</b><span>táperes listos</span></div>
+          <div class="bt-stat"><b>${p.shared.length}</b><span>tareas que haces una vez</span></div>
+        </div>
+        <div class="bt-lanes">${lanesHtml}<div class="bt-axis">${[0,1,2,3,4].map(i => `<span>${btFmt(Math.round(p.total * i / 4))}</span>`).join('')}</div></div>
+        ${p.ai ? '' : '<p class="bt-note">Plan aproximado, hecho con reglas sencillas (ingredientes repetidos y palabras como «horno» o «pica»). Con conexión, Gemini lo afina: tiempos, sofritos compartidos, horno a la vez y cuánto aguanta cada plato.</p>'}
+      </div>
+      <div class="bt-card">
+        <h2>Hazlo una sola vez</h2>
+        <p class="bt-hint">Lo que se repite entre las recetas de la sesión.</p>
+        <ul class="bt-shared">${p.shared.map(x => `<li><b>${escapeHtml(x.texto)}</b><small>${x.por.map(escapeHtml).join(' · ')}</small></li>`).join('') || '<li><b>Nada se repite esta vez</b><small>Cada receta va por su cuenta.</small></li>'}</ul>
+      </div>
+      <div class="bt-card">
+        <h2>Orden de trabajo</h2>
+        <div class="bt-prog"><i id="btBar"></i></div>
+        <ol class="bt-steps">${p.steps.map((x, i) => `<li><label><input type="checkbox" data-step="${i}"${done.includes(i) ? ' checked' : ''}><span class="t">${btFmt(x.t)}</span><span>${escapeHtml(x.txt)}<span class="who">${escapeHtml(x.who)}</span></span></label></li>`).join('')}</ol>
+      </div>
+      <div class="bt-card">
+        <h2>Táperes</h2>
+        <p class="bt-hint">Para etiquetar. Se cuenta desde el día de cocina, el anterior al primero marcado.</p>
+        <ul class="bt-tupper">${p.tupper.map(x => `<li><span class="d">${x.d}</span><span>${escapeHtml(x.n)}</span><span class="bt-chip ${x.where[0]}">${x.where[1]}</span></li>`).join('')}</ul>
+        <details class="bt-buy"><summary>🛒 Compra de la sesión (${buy.length})</summary>
+          <ul>${buy.map(x => `<li>${escapeHtml(x.name)} <span>${escapeHtml(x.qty)}</span></li>`).join('')}</ul></details>
+        <div class="bt-go"><button class="btn btn-ghost" id="btShare">📲 Compartir plan</button></div>
+      </div>`;
+    const bar = () => { const all = document.querySelectorAll('#btPlan [data-step]'), n = [...all].filter(c => c.checked).length; document.getElementById('btBar').style.width = `${all.length ? n / all.length * 100 : 0}%`; };
+    bar();
+    document.querySelectorAll('#btPlan [data-step]').forEach(c => c.addEventListener('change', () => {
+      bar();
+      btSave({ days: btSel.slice(), plan: p, done: [...document.querySelectorAll('#btPlan [data-step]:checked')].map(x => Number(x.dataset.step)) });
+    }));
+    document.getElementById('btShare').addEventListener('click', () => {
+      const text = ['🍳 *Batch cooking*', `${btSel.map(i => DAYS[i]).join(', ')}`, '',
+        ...p.steps.map(x => `${btFmt(x.t)} · ${x.txt}${x.who ? ` (${x.who})` : ''}`), '', '🛒 *Compra*', ...buy.map(x => `- ${x.name}${x.qty ? ' ' + x.qty : ''}`)].join('\n');
+      if(navigator.share) navigator.share({ text }).catch(err => { if(!err || err.name !== 'AbortError') copyText(text); });
+      else copyText(text);
+    });
+  }
+
+  // Ingredientes de los días de la sesión, sumados.
+  function btShopping(){
+    const map = {};
+    btMeals().meals.forEach(m => (m.r.ingredients || []).forEach(ing => {
+      const key = ing.name.trim().toLowerCase() + '|' + (ing.unit || '').trim().toLowerCase();
+      const q = parseFloat(String(ing.qty || '').replace(',', '.'));
+      const e = map[key] || (map[key] = { name: ing.name.trim(), unit: (ing.unit || '').trim(), qty: null, n: 0 });
+      e.n++; if(!isNaN(q)) e.qty = (e.qty || 0) + q;
+    }));
+    return Object.values(map).sort((a, b) => a.name.localeCompare(b.name, 'es'))
+      .map(e => ({ name: e.name, qty: e.qty !== null ? trimNum(e.qty) + (e.unit ? ' ' + e.unit : '') : (e.n > 1 ? 'x' + e.n : '') }));
+  }
+
+  document.getElementById('btDays').addEventListener('change', (e) => {
+    const i = Number(e.target.value);
+    btSel = e.target.checked ? [...btSel, i].sort((a, b) => a - b) : btSel.filter(x => x !== i);
+    renderBatch();
+  });
+
+  document.getElementById('btGen').addEventListener('click', async () => {
+    const btn = document.getElementById('btGen'), status = document.getElementById('btStatus');
+    const { count, recipes } = btMeals();
+    if(!recipes.length) return;
+    btn.disabled = true;
+    let info = null, tareas = null, ai = false;
+    if(conectado() && navigator.onLine && PERMISO !== 'ver'){
+      status.textContent = 'Gemini está preparando el plan…';
+      try{
+        const r = await API.call('planBatch', { recetas: recipes.map(r => ({ id: r.id, nombre: r.name, raciones: count[r.id], ingredientes: r.ingredients || [], elaboracion: r.steps || '' })) });
+        info = {}; recipes.forEach(rc => info[rc.id] = r.recetas[rc.id] || btGuess(rc));
+        tareas = r.tareas || []; ai = true;
+      }catch(err){ console.warn('[Gemini]', err); status.textContent = 'Gemini no responde; preparando el plan automático…'; }
+    }
+    if(!ai){ info = {}; recipes.forEach(rc => info[rc.id] = btGuess(rc)); tareas = btSharedGuess(recipes, count); }
+    const plan = btBuild(info, tareas, ai);
+    btSave({ days: btSel.slice(), plan, done: [] });
+    btRenderPlan(plan, []);
+    status.textContent = '';
+    btn.disabled = false;
+    document.getElementById('btPlan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   // ---------- AJUSTES ----------
   function openSettings(){

@@ -8,13 +8,13 @@ Un único proyecto de Apps Script para todas las secciones de Casa. Controla qui
 |---|---|
 | `Codigo.gs` | Recibe las peticiones y las envía a la sección correspondiente. |
 | `acceso.gs` | Claves, permisos de la pareja y registro de intentos fallidos. |
-| `comidas.gs` | Sección Comidas: recetas, menú semanal y lista de la compra. |
+| `comidas.gs` | Sección Comidas: recetas (también desde un enlace de YouTube o de una web), menú semanal, lista de la compra y plan de batch cooking. |
 | `botiquin.gs` | Sección Botiquín: medicamentos, tratamientos y dosis. |
 | `pesos.gs` | Sección Pesos: perfiles y registros de peso. |
 | `garaje.gs` | Sección Garaje: vehículos, registros y facturas en Drive (con lectura OCR). |
 | `economia.gs` | Sección Economía: movimientos, gastos fijos, presupuestos, objetivos y tickets en Drive. |
 | `notes.gs` | Sección Notes: notas, tareas, eventos, libretas, y fotos y grabaciones en Drive. |
-| `gemini.gs` | Lectura de fotos y documentos con Gemini (modelo `gemini-3.8-flash`) para Notes, Garaje y Economía. |
+| `gemini.gs` | Gemini (modelo `gemini-3.8-flash`): lectura de fotos y documentos para Notes, Garaje y Economía, y en Comidas, las recetas desde un enlace y el plan de batch cooking. |
 | `appsscript.json` | Configuración del proyecto (zona horaria y publicación como app web). |
 
 ## Instalación (una sola vez)
@@ -90,8 +90,10 @@ Notes, Garaje y Economía leen las fotos y los documentos con Gemini a través d
 | Notes | Transcribe la foto (impreso o a mano) y la añade a la nota. | Tesseract en el móvil, como antes. |
 | Garaje | Transcribe la factura y rellena vehículo, tipo, qué se ha hecho, fecha, km, coste, taller, notas y próxima revisión. Lo que no encuentre se completa con la lectura de siempre del texto. | OCR de Google Drive, como antes. |
 | Economía | Lee tickets y extractos (fotos y PDF escaneados): en un ticket rellena fecha, comercio, importe y categoría; en un extracto, la lista de movimientos. Las categorías que la app ya ha aprendido mandan sobre la de Gemini. | Tesseract en el móvil, como antes. |
+| Comidas (Nueva receta) | Con el enlace de un vídeo público de YouTube o de una web de recetas, rellena el formulario: nombre, tipo, ingredientes con su categoría y pasos, con las mismas reglas que la gema. Usa los nombres de ingredientes que ya tienes en otras recetas. No guarda nada: lo revisas y pulsas Guardar. Avisa si ya tienes una receta con ese enlace. | Deja el enlace puesto y avisa para rellenarla a mano. |
+| Comidas (pestaña Batch) | Con las recetas de los días elegidos, dice qué aparato usa cada una (horno, fuego, sartén o en frío), cuánto tarda, cuántos días aguanta en la nevera, si se puede congelar, y qué tareas se pueden hacer una sola vez para varias recetas. La app monta con eso el orden de trabajo y los táperes. | Plan automático con reglas en el móvil (palabras de la receta e ingredientes repetidos). |
 
-Con permiso de solo ver, nadie puede usar Gemini (no puede añadir ni cambiar nada).
+Con permiso de solo ver, nadie puede usar Gemini (no puede añadir ni cambiar nada). En Comidas, quien solo ve sí puede preparar un batch, pero con el plan automático.
 
 ## Economía: todos los movimientos del banco y «Por revisar»
 
