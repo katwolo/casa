@@ -222,6 +222,13 @@
     border-radius:9px; padding:8px; width:100%; cursor:pointer; font-weight:600; font-size:13px; margin-top:2px;
   }
   .form-actions{ display:flex; gap:8px; margin-top:14px; }
+  .from-link{ padding-bottom:14px; border-bottom:1px dashed var(--line); margin-bottom:14px; }
+  .from-link-row{ display:flex; gap:6px; }
+  .from-link-row input{ flex:1; min-width:0; }
+  .from-link-row .btn{ flex:none; }
+  .from-link-status{ font-size:13px; color:var(--pine); margin:6px 0 0; line-height:1.4; }
+  .from-link-status:empty{ display:none; }
+  .from-link-status.warn{ color:var(--red); }
 
   .recipe-card{
     background:var(--card);
@@ -526,6 +533,14 @@
 
     <details class="recipe-form" id="recipeFormBox">
       <summary id="recipeFormTitle">＋ Nueva receta</summary>
+      <div class="field from-link">
+        <label for="rFromLink">✨ Rellenar desde un enlace</label>
+        <div class="from-link-row">
+          <input type="text" id="rFromLink" inputmode="url" enterkeyhint="go" autocomplete="off" placeholder="Enlace de YouTube o de una web de recetas">
+          <button type="button" class="btn btn-primary btn-sm" id="rFromLinkBtn">Rellenar</button>
+        </div>
+        <p class="from-link-status" id="rFromLinkStatus" role="status"></p>
+      </div>
       <div class="field">
         <label for="rName">Nombre del plato</label>
         <input type="text" id="rName" placeholder="Ej. Lentejas con verduras">
@@ -746,7 +761,9 @@
       if(!LECTURAS.includes(action) && PERMISO === 'ver'){
         throw new Error('Solo puedes ver Comidas, no modificarla.');
       }
-      const ctrl = new Promise((_, reject)=>setTimeout(()=>reject(new Error('Tiempo de espera agotado (30s). Comprueba tu conexión.')), 30000));
+      // Leer un vídeo con Gemini puede tardar bastante más que el resto de llamadas.
+      const espera = action === 'recetaDesdeEnlace' ? 120 : 30;
+      const ctrl = new Promise((_, reject)=>setTimeout(()=>reject(new Error(`Tiempo de espera agotado (${espera}s). Comprueba tu conexión.`)), espera * 1000));
       const j = await Promise.race([Casa.llamar('comidas', action, payload || {}), ctrl]);
       return j.datos;
     },
@@ -1205,6 +1222,8 @@
     addIngRow();
     document.getElementById('rSteps').value = '';
     document.getElementById('rLink').value = '';
+    document.getElementById('rFromLink').value = '';
+    setFromLinkStatus('');
     editingRecipeId = null;
     document.getElementById('saveRecipeBtn').textContent = 'Guardar receta';
     document.getElementById('cancelEditBtn').style.display = 'none';
@@ -1264,6 +1283,74 @@
     if(e.target.id === 'detailsOverlay') closeDetailsModal();
   });
 
+  // ---------- Rellenar una receta desde un enlace (Gemini, por el script Casa) ----------
+  // Sin conexión, sin permiso o si Gemini falla, deja el enlace puesto para rellenarla a mano.
+  function setFromLinkStatus(msg, warn){
+    const el = document.getElementById('rFromLinkStatus');
+    el.textContent = msg || '';
+    el.classList.toggle('warn', !!warn);
+  }
+  // Clave para comparar enlaces: el id del vídeo de YouTube o la URL sin «www», parámetros ni barra final.
+  function linkKey(url){
+    const u = String(url || '').trim();
+    const yt = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i);
+    if(yt) return 'yt:' + yt[1];
+    return u.toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+  }
+  function sameLinkRecipe(url, exceptId){
+    const k = linkKey(url);
+    return k ? state.recipes.find(r => r.id !== exceptId && r.link && linkKey(r.link) === k) : null;
+  }
+  function knownIngredientNames(){
+    const seen = new Map();
+    state.recipes.forEach(r => (r.ingredients || []).forEach(i => {
+      const n = (i.name || '').trim();
+      if(n && !seen.has(normalizeSearch(n))) seen.set(normalizeSearch(n), n);
+    }));
+    return [...seen.values()].slice(0, 400);
+  }
+  function formHasContent(){
+    return !!(document.getElementById('rName').value.trim() || collectIngredients().length || document.getElementById('rSteps').value.trim());
+  }
+  async function fillFromLink(){
+    const input = document.getElementById('rFromLink');
+    const btn = document.getElementById('rFromLinkBtn');
+    let url = input.value.trim();
+    if(!url){ setFromLinkStatus('Pega primero el enlace del vídeo o de la web.', true); input.focus(); return; }
+    if(!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    if(!/^https?:\/\/[^\s]+\.[^\s]+$/i.test(url)){ setFromLinkStatus('Eso no parece un enlace.', true); return; }
+    if(formHasContent() && !confirm('El formulario ya tiene datos. ¿Los sustituyo por los del enlace?')) return;
+    document.getElementById('rLink').value = url;
+    const dup = sameLinkRecipe(url, editingRecipeId);
+    const dupMsg = dup ? ` Ojo: ya tienes «${dup.name}» con este mismo enlace.` : '';
+
+    if(!(conectado() && navigator.onLine && PERMISO !== 'ver')){
+      setFromLinkStatus((navigator.onLine ? 'Sin conexión con Casa' : 'Sin internet') + ': he puesto el enlace abajo; rellena el resto a mano.' + dupMsg, true);
+      return;
+    }
+    btn.disabled = true; input.disabled = true;
+    const old = btn.textContent; btn.textContent = 'Leyendo…';
+    setFromLinkStatus(/youtu\.?be/i.test(url) ? 'Gemini está viendo el vídeo… (puede tardar hasta un minuto)' : 'Gemini está leyendo la web…');
+    try{
+      const r = await API.call('recetaDesdeEnlace', { enlace: url, ingredientes: knownIngredientNames() });
+      document.getElementById('rName').value = r.name || '';
+      document.getElementById('rMeal').value = MEAL_LABEL[r.meal] ? r.meal : 'ambas';
+      document.getElementById('ingRows').innerHTML = '';
+      (r.ingredients && r.ingredients.length ? r.ingredients : [{}]).forEach(i => addIngRow(i.name !== undefined ? { name:i.name, qty:i.qty || '', unit:i.unit || '', cat: CATEGORIES.includes(i.cat) ? i.cat : 'Otros' } : undefined));
+      document.getElementById('rSteps').value = r.steps || '';
+      document.getElementById('rLink').value = r.link || url;
+      input.value = '';
+      const n = (r.ingredients || []).length;
+      setFromLinkStatus(`✨ Listo: ${n} ingrediente${n === 1 ? '' : 's'}${r.steps ? ' y la elaboración' : ''}. Revísalo y pulsa «${document.getElementById('saveRecipeBtn').textContent}».` + dupMsg, !!dup);
+    }catch(err){
+      setFromLinkStatus('Gemini no ha podido leer el enlace (' + err.message + '). He puesto el enlace abajo; rellena el resto a mano.' + dupMsg, true);
+    }finally{
+      btn.disabled = false; input.disabled = false; btn.textContent = old;
+    }
+  }
+  document.getElementById('rFromLinkBtn').addEventListener('click', fillFromLink);
+  document.getElementById('rFromLink').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); fillFromLink(); } });
+
   document.getElementById('saveRecipeBtn').addEventListener('click', async ()=>{
     const name = document.getElementById('rName').value.trim();
     if(!name){ showToast('Ponle un nombre al plato'); return; }
@@ -1271,6 +1358,8 @@
     const meal = document.getElementById('rMeal').value;
     const steps = document.getElementById('rSteps').value.trim();
     const link = document.getElementById('rLink').value.trim();
+    const dup = link && sameLinkRecipe(link, editingRecipeId);
+    if(dup && !confirm(`Ya tienes «${dup.name}» con este mismo enlace. ¿Guardar otra receta igualmente?`)) return;
 
     let recipe;
     if(editingRecipeId){
@@ -1368,6 +1457,8 @@
     (r.ingredients.length ? r.ingredients : [{}]).forEach(i => addIngRow(i));
     document.getElementById('rSteps').value = r.steps || '';
     document.getElementById('rLink').value = r.link || '';
+    document.getElementById('rFromLink').value = '';
+    setFromLinkStatus('');
     document.getElementById('saveRecipeBtn').textContent = 'Guardar cambios';
     document.getElementById('cancelEditBtn').style.display = 'inline-flex';
     document.getElementById('recipeFormTitle').textContent = '✎ Editar «' + r.name + '»';

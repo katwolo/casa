@@ -1,5 +1,6 @@
 // =====================================================================
-// Gemini: lectura de imágenes y documentos para Notes, Garaje y Economía
+// Gemini: lectura de imágenes y documentos para Notes, Garaje y Economía,
+// y recetas y batch cooking para Comidas
 // ---------------------------------------------------------------------
 // La clave va en Propiedades del script como GEMINI_API_KEY; nunca llega
 // al navegador. El modelo es fijo. Si Gemini falla, cada sección usa su
@@ -43,21 +44,26 @@ function geminiJson_(prompt, archivos) {
   }
 }
 
-// archivos: [{ mime, data }] con data en base64 (imágenes o PDF), o null para una petición solo de texto.
+// archivos: [{ mime, data }] con data en base64 (imágenes o PDF), [{ uri }] con el
+// enlace de un vídeo público de YouTube, o null para una petición solo de texto.
 function geminiLlamar_(prompt, archivos, json) {
   const clave = (PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '').trim();
   if (!clave) throw error_('Falta la propiedad GEMINI_API_KEY en las propiedades del script Casa.', 'gemini');
-  const lista = (archivos || []).filter(function (a) { return a && a.data; }).slice(0, 4);
+  const lista = (archivos || []).filter(function (a) { return a && (a.data || a.uri); }).slice(0, 4);
   if (archivos !== null && !lista.length) throw error_('No hay ninguna imagen que leer', 'datos');
 
   const cuerpo = {
     contents: [{
       parts: [{ text: prompt }].concat(lista.map(function (a) {
-        return { inline_data: { mime_type: a.mime || 'image/jpeg', data: a.data } };
+        return a.uri
+          ? { file_data: { file_uri: a.uri } }
+          : { inline_data: { mime_type: a.mime || 'image/jpeg', data: a.data } };
       })),
     }],
     generationConfig: { temperature: 0 },
   };
+  // Los vídeos, a resolución baja: Gemini tarda menos y basta para leer una receta.
+  if (lista.some(function (a) { return a.uri; })) cuerpo.generationConfig.mediaResolution = 'MEDIA_RESOLUTION_LOW';
   if (json) cuerpo.generationConfig.responseMimeType = 'application/json';
 
   const res = UrlFetchApp.fetch(
