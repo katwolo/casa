@@ -33,6 +33,7 @@ function geminiTexto_(archivos) {
 }
 
 // Lectura con datos estructurados (Garaje, Economía): devuelve el objeto JSON.
+// Sin archivos (solo texto, como el plan de batch cooking), pasa archivos = null.
 function geminiJson_(prompt, archivos) {
   const texto = geminiLlamar_(prompt, archivos, true);
   try {
@@ -42,12 +43,12 @@ function geminiJson_(prompt, archivos) {
   }
 }
 
-// archivos: [{ mime, data }] con data en base64 (imágenes o PDF).
+// archivos: [{ mime, data }] con data en base64 (imágenes o PDF), o null para una petición solo de texto.
 function geminiLlamar_(prompt, archivos, json) {
   const clave = (PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '').trim();
   if (!clave) throw error_('Falta la propiedad GEMINI_API_KEY en las propiedades del script Casa.', 'gemini');
   const lista = (archivos || []).filter(function (a) { return a && a.data; }).slice(0, 4);
-  if (!lista.length) throw error_('No hay ninguna imagen que leer', 'datos');
+  if (archivos !== null && !lista.length) throw error_('No hay ninguna imagen que leer', 'datos');
 
   const cuerpo = {
     contents: [{

@@ -312,6 +312,67 @@ const SECCION_COMIDAS = (function () {
     });
   }
 
+  // ---------- BATCH COOKING ----------
+  // Gemini lee las recetas elegidas para la sesión y devuelve, para cada una, dónde se cocina,
+  // cuánto tarda y cuánto aguanta, y las tareas que se hacen una sola vez para varias recetas.
+  // La web dibuja con eso el plan (carriles, orden, táperes); si esto falla, usa sus propias reglas.
+  var EQUIPOS_ = ['horno', 'fuego', 'sarten', 'frio'];
+
+  function planBatch(p) {
+    var recetas = (Array.isArray(p.recetas) ? p.recetas : []).slice(0, 20).map(function (r) {
+      return {
+        id: String(r.id || ''),
+        nombre: String(r.nombre || '').slice(0, 120),
+        raciones: Math.max(1, Math.min(14, Number(r.raciones) || 1)),
+        ingredientes: (Array.isArray(r.ingredientes) ? r.ingredientes : []).slice(0, 40).map(function (i) {
+          return [i.qty, i.unit, i.name].filter(function (x) { return x !== undefined && x !== null && String(x).trim(); }).join(' ').slice(0, 80);
+        }),
+        elaboracion: String(r.elaboracion || '').slice(0, 2500),
+      };
+    }).filter(function (r) { return r.id && r.nombre; });
+    if (!recetas.length) throw new Error('No hay recetas para la sesión');
+    var ids = recetas.map(function (r) { return r.id; });
+
+    var prompt = [
+      'Eres un cocinero que organiza sesiones de batch cooking en casa: cocinar de una vez varias recetas para varios días.',
+      'Estas son las recetas de la sesión (raciones = cuántas comidas sale de cada una; las cantidades son de una vez):',
+      JSON.stringify(recetas),
+      '',
+      'Devuelve SOLO un objeto JSON con esta forma:',
+      '{',
+      '  "recetas": [ { "id": "el id tal cual", "equipo": "horno, fuego, sarten o frio (donde pasa la mayor parte del tiempo)",',
+      '    "minutos": "tiempo total de cocción en minutos (número entero)", "nevera": "días que aguanta en la nevera ya cocinada (entero)",',
+      '    "congelar": "true si se puede congelar bien, false si no", "nota": "consejo breve para esta sesión o cadena vacía" } ],',
+      '  "tareas": [ { "texto": "tarea en imperativo, máximo 90 caracteres, p. ej. «Pica 4 cebollas de una vez»", "recetas": ["ids de las recetas a las que sirve"] } ]',
+      '}',
+      'Reglas para "tareas": solo lo que de verdad se puede hacer una vez para dos o más recetas: ingredientes que pelar, lavar, picar o cortar a la vez (suma las cantidades multiplicando por las raciones), bases comunes como un sofrito o un caldo, cocer juntos arroz o pasta, o hornear a la vez lo que va a la misma temperatura. Ordénalas de más a menos útil. Como mucho 8.',
+      'Escribe en castellano. Si un dato no se puede saber por la receta, usa un valor prudente. No inventes ingredientes.',
+    ].join('\n');
+
+    var r = geminiJson_(prompt, null);
+    var porId = {};
+    (Array.isArray(r.recetas) ? r.recetas : []).forEach(function (x) {
+      var id = String(x && x.id || '');
+      if (ids.indexOf(id) < 0) return;
+      var min = Math.round(geminiNumero_(x.minutos) || 0);
+      var nev = Math.round(geminiNumero_(x.nevera) || 0);
+      porId[id] = {
+        equipo: EQUIPOS_.indexOf(x.equipo) >= 0 ? x.equipo : 'fuego',
+        minutos: Math.max(5, Math.min(480, min || 30)),
+        nevera: Math.max(0, Math.min(7, nev || 3)),
+        congelar: x.congelar === true || x.congelar === 'true',
+        nota: geminiTextoCorto_(x.nota, 140) || '',
+      };
+    });
+    var tareas = (Array.isArray(r.tareas) ? r.tareas : []).map(function (t) {
+      return {
+        texto: geminiTextoCorto_(t && t.texto, 120),
+        recetas: (Array.isArray(t && t.recetas) ? t.recetas : []).map(String).filter(function (id) { return ids.indexOf(id) >= 0; }),
+      };
+    }).filter(function (t) { return t.texto; }).slice(0, 8);
+    return { recetas: porId, tareas: tareas };
+  }
+
   // ---------- acciones ----------
   function ver(fn) { return { tipo: 'ver', fn: fn }; }
   function editar(fn) { return { tipo: 'editar', fn: fn }; }
@@ -331,6 +392,8 @@ const SECCION_COMIDAS = (function () {
       deleteShoppingExtra: editar(function (p) { return deleteShoppingExtra(p.weekId, p.extraId); }),
       setShoppingChecked: editar(function (p) { return setShoppingChecked(p.weekId, p.itemKey, p.value); }),
       clearShoppingChecked: editar(function (p) { return clearShoppingChecked(p.weekId); }),
+      // Usa Gemini: como en el resto de Casa, solo con permiso de editar (con "ver", la web usa su plan automático).
+      planBatch: editar(function (p) { return planBatch(p); }),
     },
   };
 })();
