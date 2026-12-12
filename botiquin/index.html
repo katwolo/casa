@@ -581,7 +581,7 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
 <div class="overlay" id="m-treat">
   <div class="modal">
     <div class="modal-handle"></div>
-    <div class="modal-ttl">Nuevo tratamiento</div>
+    <div class="modal-ttl" id="nt-ttl">Nuevo tratamiento</div>
     <div class="fg"><label>Para</label>
       <div class="tm-opts" id="nt-para"></div>
       <input class="fc mt2" id="nt-otro" type="text" placeholder="…u otra persona" maxlength="40" autocomplete="off">
@@ -628,7 +628,7 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
         </select>
       </div>
     </div>
-    <div class="fg"><label for="nt-inicio">Primera toma *</label><input class="fc" id="nt-inicio" type="datetime-local"></div>
+    <div class="fg"><label for="nt-inicio" id="nt-inicio-lbl">Primera toma *</label><input class="fc" id="nt-inicio" type="datetime-local"></div>
     <div class="fg"><label for="nt-nota">Nota</label><input class="fc" id="nt-nota" type="text" placeholder="Ej: Con comida, agitar antes" maxlength="200" autocomplete="off"></div>
     <div class="tm-resumen" id="nt-resumen"></div>
     <div class="f-hint">Pon siempre la dosis y la pauta que indique el pediatra o el prospecto.</div>
@@ -1222,6 +1222,7 @@ const App = (() => {
         <div class="tm-celdas" role="img" aria-label="${dadas} de ${ds.length} tomas dadas">${celdas}</div>
         <div class="tm-meta"><b>${dadas} de ${ds.length} dadas</b>${fin ? '' : ` · ${pend} ${pend === 1 ? 'aviso pendiente' : 'avisos pendientes'}, ${p.aviso ? p.aviso + ' min antes' : 'a la hora'}`}</div>
         <div class="treat-actions">
+          ${fin || p.fin ? '' : `<button class="btn btn-s btn-sm" data-tm-act="editar" data-pauta="${esc(p.id)}">✏️ Editar</button>`}
           ${fin ? '' : `<button class="btn btn-s btn-sm" data-tm-act="finalizar" data-pauta="${esc(p.id)}">⏹ Finalizar</button>`}
           <button class="btn btn-d btn-sm" data-tm-act="borrar" data-pauta="${esc(p.id)}">🗑️${fin ? ' Borrar' : ''}</button>
         </div>
@@ -1339,10 +1340,29 @@ const App = (() => {
       () => tmAccion('tomasBorrar', { id }, 'Tratamiento borrado'), 'Borrar');
   }
 
-  // ── Nuevo tratamiento ──
-  function tmNueva() {
+  // ── Nuevo tratamiento (o editar uno en curso, con el mismo formulario) ──
+  let tmEditId = null;
+  const tmFechaInput = ms => { const d = new Date(ms), p2 = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  // Tomas ya marcadas (dadas o saltadas) y pendientes de un tratamiento.
+  function tmEstadoPauta(id) {
+    const mias = tmTodas().filter(d => d.t.id === id);
+    return { marcadas: mias.filter(d => d.st === 'given' || d.st === 'skipped').length, pendientes: mias.filter(d => d.st === 'up' || d.st === 'late') };
+  }
+  // Igual que horasTomas_ en el script: desde `desde`, cada `cada` horas, hasta que acaban los días contados desde `inicio`.
+  function tmHoras(inicio, desde, cada, dias) {
+    const fin = inicio + dias * 24 * TM_H, r = [];
+    for (let t = desde; t < fin - 1000 && r.length <= TM_MAX; t += cada * TM_H) r.push(t);
+    return r;
+  }
+  function tmEditar(id) {
+    const p = S.tm.pautas.find(x => x.id === id);
+    if (!p) return;
+    tmNueva(p);
+  }
+  function tmNueva(edit) {
     if (!tmPuedeEditar()) return;
     if (!conectado()) { toast('Conecta este dispositivo a Casa (Ajustes) para crear avisos.', 'err'); return; }
+    tmEditId = edit && edit.id ? edit.id : null;
     document.getElementById('nt-para').innerHTML = tmPersonas().map((n, i) =>
       `<label class="tm-opt" style="--c:${tmColor(n)}"><input type="radio" name="nt-para" value="${esc(n)}"${i === 0 ? ' checked' : ''}>${esc(n)}</label>`).join('');
     document.getElementById('nt-med').innerHTML = '<option value="">Otro (escribir el nombre)</option>' +
@@ -1352,11 +1372,33 @@ const App = (() => {
     document.getElementById('nt-cada').value = 8;
     document.getElementById('nt-dias').value = 5;
     document.getElementById('nt-aviso').value = '0';
-    const d = new Date(Math.ceil(Date.now() / (5 * TM_M)) * 5 * TM_M), p2 = n => String(n).padStart(2, '0');
-    document.getElementById('nt-inicio').value = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    document.getElementById('nt-inicio').value = tmFechaInput(Math.ceil(Date.now() / (5 * TM_M)) * 5 * TM_M);
+    let lblInicio = 'Primera toma *';
+    if (tmEditId) {
+      const p = edit;
+      const radio = [...document.querySelectorAll('input[name="nt-para"]')].find(r => r.value === p.para);
+      if (radio) radio.checked = true; else document.getElementById('nt-otro').value = p.para;
+      const med = p.medicamentoId && S.meds.find(m => m.id === p.medicamentoId);
+      document.getElementById('nt-med').value = med ? med.id : '';
+      if (!med) document.getElementById('nt-nombre').value = p.medicamento;
+      const uni = document.getElementById('nt-unidad');
+      if (![...uni.options].some(o => o.value === p.unidad)) uni.insertAdjacentHTML('beforeend', `<option value="${esc(p.unidad)}">${esc(p.unidad)}</option>`);
+      uni.value = p.unidad;
+      document.getElementById('nt-dosis').value = p.dosis;
+      document.getElementById('nt-cada').value = p.cada;
+      document.getElementById('nt-dias').value = p.dias;
+      document.getElementById('nt-aviso').value = String(p.aviso || 0);
+      document.getElementById('nt-nota').value = p.nota || '';
+      const e = tmEstadoPauta(p.id);
+      const sig = e.pendientes.length ? e.pendientes[0].at : p.inicio;
+      document.getElementById('nt-inicio').value = tmFechaInput(sig);
+      if (e.marcadas) lblInicio = 'Siguiente toma *';
+    }
+    document.getElementById('nt-ttl').textContent = tmEditId ? 'Editar tratamiento' : 'Nuevo tratamiento';
+    document.getElementById('nt-inicio-lbl').textContent = lblInicio;
     tmMedCambia(); tmResumen();
     const btn = document.getElementById('nt-save');
-    btn.disabled = false; btn.textContent = 'Crear avisos';
+    btn.disabled = false; btn.textContent = tmEditId ? 'Guardar cambios' : 'Crear avisos';
     document.getElementById('m-treat').classList.add('active');
   }
   // Con un medicamento del botiquín, la unidad es la suya y cada toma dada se descuenta del stock.
@@ -1393,6 +1435,18 @@ const App = (() => {
   function tmResumen() {
     const f = tmLeer(), el = document.getElementById('nt-resumen');
     if (!(f.cada > 0 && f.dias > 0 && f.inicio)) { el.textContent = 'Indica cada cuántas horas, cuántos días y la primera toma.'; return; }
+    if (tmEditId) {
+      const p = S.tm.pautas.find(x => x.id === tmEditId), e = tmEstadoPauta(tmEditId);
+      const hs = tmHoras(e.marcadas ? p.inicio : f.inicio, f.inicio, f.cada, f.dias), m = hs.length;
+      const aviso = f.aviso ? f.aviso + ' min antes' : 'a la hora';
+      el.textContent = !m
+        ? `Con ${tmNum(f.dias)} ${f.dias == 1 ? 'día' : 'días'} desde la primera toma (${tmDia(p.inicio)}, ${tmHora(p.inicio)}) ya no queda ninguna toma a partir de esa hora. Alarga los días o usa Finalizar.`
+        : e.marcadas + m > TM_MAX ? `Salen demasiadas tomas: el máximo es ${TM_MAX}. Acorta los días.`
+        : (e.marcadas ? `Las ${e.marcadas} tomas ya marcadas se quedan como están. ` : '') +
+          `Las ${e.pendientes.length} pendientes y sus avisos se cambian por ${m} ${m === 1 ? 'toma' : 'tomas'} con aviso ${aviso}: desde el ${tmDia(hs[0])} a las ${tmHora(hs[0])} hasta el ${tmDia(hs[m - 1])} a las ${tmHora(hs[m - 1])}.` +
+          (e.marcadas ? ' Los días se cuentan desde la primera toma.' : '');
+      return;
+    }
     const n = Math.ceil(f.dias * 24 / f.cada), fin = f.inicio + (n - 1) * f.cada * TM_H;
     el.textContent = n > TM_MAX
       ? `Salen ${n} tomas y el máximo es ${TM_MAX}. Acorta los días.`
@@ -1404,17 +1458,25 @@ const App = (() => {
     if (!f.medicamento) return toast('Indica el medicamento', 'err');
     if (!(f.dosis > 0)) return toast('Indica la dosis por toma', 'err');
     if (!(f.cada >= 0.5 && f.dias >= 1 && f.inicio)) return toast('Revisa cada cuántas horas, los días y la primera toma', 'err');
-    if (Math.ceil(f.dias * 24 / f.cada) > TM_MAX) return toast(`Demasiadas tomas: el máximo es ${TM_MAX}`, 'err');
-    const btn = document.getElementById('nt-save');
-    btn.disabled = true; btn.textContent = 'Creando avisos…';
+    const btn = document.getElementById('nt-save'), editando = tmEditId;
+    if (editando) {
+      const p = S.tm.pautas.find(x => x.id === editando), e = tmEstadoPauta(editando);
+      const m = tmHoras(e.marcadas ? p.inicio : f.inicio, f.inicio, f.cada, f.dias).length;
+      if (!m) return toast('No queda ninguna toma a partir de esa hora: alarga los días o usa Finalizar', 'err');
+      if (e.marcadas + m > TM_MAX) return toast(`Demasiadas tomas: el máximo es ${TM_MAX}`, 'err');
+    } else if (Math.ceil(f.dias * 24 / f.cada) > TM_MAX) return toast(`Demasiadas tomas: el máximo es ${TM_MAX}`, 'err');
+    const lbl = editando ? 'Guardar cambios' : 'Crear avisos';
+    btn.disabled = true; btn.textContent = editando ? 'Cambiando avisos…' : 'Creando avisos…';
     try {
-      const r = await tmLlamar('tomasCrear', f, 180000);
+      const r = await tmLlamar(editando ? 'tomasEditar' : 'tomasCrear', editando ? Object.assign({ id: editando }, f) : f, 180000);
       closeM('m-treat'); tmAplicar(r);
-      if (!r.aviso) toast(`✓ ${r.creadas} tomas con aviso en «${S.tm.config.calendario}»`, 'ok');
+      if (!r.aviso) toast(editando
+        ? `✓ Tratamiento cambiado: ${r.creadas} ${r.creadas === 1 ? 'toma pendiente' : 'tomas pendientes'} con aviso en «${S.tm.config.calendario}»`
+        : `✓ ${r.creadas} tomas con aviso en «${S.tm.config.calendario}»`, 'ok');
     } catch (e) {
-      toast('No se ha podido crear: ' + e.message, 'err');
+      toast((editando ? 'No se ha podido cambiar: ' : 'No se ha podido crear: ') + e.message, 'err');
     } finally {
-      btn.disabled = false; btn.textContent = 'Crear avisos';
+      btn.disabled = false; btn.textContent = lbl;
     }
   }
 
@@ -1455,6 +1517,7 @@ const App = (() => {
     if (a === 'dar') tmDar(b.dataset.toma);
     else if (a === 'saltar') tmMarcar(b.dataset.toma, 'saltada');
     else if (a === 'deshacer') tmMarcar(b.dataset.toma, 'pendiente');
+    else if (a === 'editar') tmEditar(b.dataset.pauta);
     else if (a === 'finalizar') tmFinalizar(b.dataset.pauta);
     else if (a === 'borrar') tmBorrar(b.dataset.pauta);
   }

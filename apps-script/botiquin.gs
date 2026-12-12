@@ -338,12 +338,10 @@ const SECCION_BOTIQUIN = (function () {
     };
   }
 
-  // Nuevo tratamiento: guarda la pauta, una fila por toma y un evento por toma.
-  function crearPauta(d, usuario) {
-    const cfg = config_();
+  // Lee y comprueba los datos de un tratamiento que llegan de la web.
+  function leerPauta_(d) {
     const txt = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
     const p = {
-      id: Utilities.getUuid(),
       para: txt(d.para, 40), medicamento: txt(d.medicamento, 80), medicamentoId: txt(d.medicamentoId, 80),
       dosis: Number(d.dosis), unidad: txt(d.unidad, 20) || 'ml', cada: Number(d.cada), dias: Number(d.dias),
       inicio: Number(d.inicio), aviso: Number(d.aviso) || 0, nota: txt(d.nota, 200),
@@ -355,39 +353,105 @@ const SECCION_BOTIQUIN = (function () {
     if (!(p.dias >= 1 && p.dias <= 60)) throw error_('Durante cuántos días: entre 1 y 60', 'datos');
     if (!(p.inicio > 0)) throw error_('Falta la hora de la primera toma', 'datos');
     if ([0, 5, 10, 15, 30].indexOf(p.aviso) < 0) p.aviso = 0;
-    const n = Math.ceil(p.dias * 24 / p.cada);
-    if (n > MAX_TOMAS) throw error_('Salen ' + n + ' tomas y el máximo es ' + MAX_TOMAS + '. Acorta los días o divide el tratamiento en dos.', 'datos');
+    return p;
+  }
+
+  // Pone en la fila de la pauta los datos del tratamiento.
+  function rellenarPauta_(fp, p) {
+    const P = TABLAS.pautas.i;
+    fp[P.Para] = p.para; fp[P.Medicamento] = p.medicamento; fp[P.MedicamentoID] = p.medicamentoId;
+    fp[P.Dosis] = p.dosis; fp[P.Unidad] = p.unidad; fp[P.CadaHoras] = p.cada; fp[P.Dias] = p.dias;
+    fp[P.Inicio] = p.inicio; fp[P.InicioTexto] = texto_(p.inicio); fp[P.AvisoMin] = p.aviso; fp[P.Nota] = p.nota;
+  }
+
+  // Añade las tomas pendientes (horas en `previstas`) con su evento en el calendario.
+  // La primera lleva el número `desde` y el tratamiento tiene `total` tomas en total.
+  function crearTomas_(p, previstas, desde, total, cfg) {
+    const tt = tabla_('tomas'), J = tt.i;
+    // Al editar, las tomas canceladas siguen en la hoja: los ids nuevos llevan un sufijo para no repetirse.
+    const yaTiene = tt.filas.some(function (f) { return String(f[J.PautaID]) === p.id; });
+    const sufijo = yaTiene ? '_' + Utilities.getUuid().slice(0, 6) : '';
+    let cal = null, aviso = '';
+    try { cal = calendario_(true); } catch (e) { aviso = 'Tratamiento guardado, pero no se ha podido abrir el calendario (' + e.message + ').'; }
+    const filas = previstas.map(function (prevista, j) {
+      const k = desde + j;
+      const f = new Array(tt.ancho).fill('');
+      f[J.ID] = p.id + '_' + k + sufijo; f[J.PautaID] = p.id; f[J.Indice] = k; f[J.Prevista] = prevista;
+      f[J.PrevistaTexto] = texto_(prevista); f[J.Estado] = 'pendiente';
+      if (cal && !aviso) {
+        try {
+          f[J.EventoID] = crearEvento_(cal, p, k, total, prevista, cfg);
+          if (j % 10 === 9) Utilities.sleep(250); // Calendar frena si se crean muchos eventos seguidos
+        } catch (e) {
+          aviso = 'Tratamiento guardado, pero solo se han creado ' + j + ' de ' + previstas.length + ' avisos en el calendario (' + e.message + ').';
+        }
+      }
+      return f;
+    });
+    if (filas.length) tt.sheet.getRange(tt.sheet.getLastRow() + 1, 1, filas.length, tt.ancho).setValues(filas);
+    return aviso;
+  }
+
+  // Horas de las tomas desde `desde`, cada `p.cada` horas, hasta que acaban los
+  // días del tratamiento (contados desde su primera toma, `p.inicio`).
+  function horasTomas_(p, desde) {
+    const fin = p.inicio + p.dias * 24 * 60 * MIN, paso = p.cada * 60 * MIN, r = [];
+    for (let t = desde; t < fin - 1000 && r.length <= MAX_TOMAS; t += paso) r.push(t);
+    return r;
+  }
+
+  // Nuevo tratamiento: guarda la pauta, una fila por toma y un evento por toma.
+  function crearPauta(d, usuario) {
+    const cfg = config_();
+    const p = leerPauta_(d);
+    p.id = Utilities.getUuid();
+    const previstas = horasTomas_(p, p.inicio);
+    const n = previstas.length;
+    if (n > MAX_TOMAS) throw error_('Salen demasiadas tomas: el máximo es ' + MAX_TOMAS + '. Acorta los días o divide el tratamiento en dos.', 'datos');
 
     return withLock_(function () {
-      const tp = tabla_('pautas'), tt = tabla_('tomas');
-      const P = tp.i, J = tt.i;
+      const tp = tabla_('pautas');
+      const P = tp.i;
       const fp = new Array(tp.ancho).fill('');
-      fp[P.ID] = p.id; fp[P.Para] = p.para; fp[P.Medicamento] = p.medicamento; fp[P.MedicamentoID] = p.medicamentoId;
-      fp[P.Dosis] = p.dosis; fp[P.Unidad] = p.unidad; fp[P.CadaHoras] = p.cada; fp[P.Dias] = p.dias;
-      fp[P.Inicio] = p.inicio; fp[P.InicioTexto] = texto_(p.inicio); fp[P.AvisoMin] = p.aviso; fp[P.Nota] = p.nota;
+      fp[P.ID] = p.id;
+      rellenarPauta_(fp, p);
       fp[P.Creada] = Date.now(); fp[P.CreadaPor] = nombre_(usuario.rol, cfg); fp[P.Estado] = 'activa';
       tp.sheet.appendRow(fp);
-
-      let cal = null, aviso = '';
-      try { cal = calendario_(true); } catch (e) { aviso = 'Tratamiento guardado, pero no se ha podido abrir el calendario (' + e.message + ').'; }
-      const filas = [];
-      for (let k = 0; k < n; k++) {
-        const prevista = p.inicio + k * p.cada * 60 * MIN;
-        const f = new Array(tt.ancho).fill('');
-        f[J.ID] = p.id + '_' + k; f[J.PautaID] = p.id; f[J.Indice] = k; f[J.Prevista] = prevista;
-        f[J.PrevistaTexto] = texto_(prevista); f[J.Estado] = 'pendiente';
-        if (cal && !aviso) {
-          try {
-            f[J.EventoID] = crearEvento_(cal, p, k, n, prevista, cfg);
-            if (k % 10 === 9) Utilities.sleep(250); // Calendar frena si se crean muchos eventos seguidos
-          } catch (e) {
-            aviso = 'Tratamiento guardado, pero solo se han creado ' + k + ' de ' + n + ' avisos en el calendario (' + e.message + ').';
-          }
-        }
-        filas.push(f);
-      }
-      tt.sheet.getRange(tt.sheet.getLastRow() + 1, 1, filas.length, tt.ancho).setValues(filas);
+      const aviso = crearTomas_(p, previstas, 0, n, cfg);
       return Object.assign(estado_(), { creadas: n, aviso: aviso });
+    });
+  }
+
+  // Editar un tratamiento en curso. Las tomas ya dadas o saltadas se quedan como
+  // están (con su evento). Las pendientes se cancelan, se quitan sus avisos y se
+  // crean de nuevo con la pauta nueva a partir de `inicio`, que aquí es la
+  // siguiente toma. Si aún no se ha marcado ninguna, es la primera toma y los
+  // días se cuentan desde ella; si no, se cuentan desde la primera toma de siempre.
+  function editarPauta(d) {
+    const cfg = config_();
+    const nuevo = leerPauta_(d);
+    return withLock_(function () {
+      const tp = tabla_('pautas');
+      const k = filaPauta_(tp, d.id);
+      const antes = pautaObj_(tp.filas[k]);
+      if (antes.estado === 'borrada') throw error_('Ese tratamiento está borrado. Actualiza la página.', 'datos');
+      if (antes.fin) throw error_('Ese tratamiento ya está finalizado: crea uno nuevo.', 'datos');
+      const J = TABLAS.tomas.i;
+      const marcadas = tabla_('tomas').filas.filter(function (f) {
+        const e = String(f[J.Estado] || 'pendiente');
+        return String(f[J.PautaID]) === antes.id && (e === 'dada' || e === 'saltada');
+      }).length;
+
+      const p = Object.assign({}, nuevo, { id: antes.id, inicio: marcadas ? antes.inicio : nuevo.inicio });
+      const previstas = horasTomas_(p, nuevo.inicio);
+      if (!previstas.length) throw error_('Con esos días no queda ninguna toma a partir de esa hora. Alarga los días o usa Finalizar.', 'datos');
+      if (marcadas + previstas.length > MAX_TOMAS) throw error_('Salen demasiadas tomas: el máximo es ' + MAX_TOMAS + '. Acorta los días.', 'datos');
+
+      rellenarPauta_(tp.filas[k], p);
+      guardarFila_(tp, k);
+      const aviso1 = quitarTomas_(antes.id, function (e) { return e === 'pendiente'; }, 'cancelada');
+      const aviso2 = crearTomas_(p, previstas, marcadas, marcadas + previstas.length, cfg);
+      return Object.assign(estado_(), { creadas: previstas.length, aviso: aviso2 || aviso1 });
     });
   }
 
@@ -569,6 +633,7 @@ const SECCION_BOTIQUIN = (function () {
       tomasListar: { tipo: 'ver', fn: function () { return estado_(); } },
       tomasCrear: { tipo: 'editar', fn: crearPauta },
       tomasMarcar: { tipo: 'editar', fn: marcar },
+      tomasEditar: { tipo: 'editar', fn: editarPauta },
       tomasFinalizar: { tipo: 'editar', fn: finalizar },
       tomasBorrar: { tipo: 'editar', fn: borrar },
       tomasConfig: { tipo: 'editar', fn: guardarConfig },
