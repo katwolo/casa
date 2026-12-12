@@ -9,7 +9,7 @@ Las webs de casa reunidas en un solo sitio, con una clave para entrar y permisos
 | Sección | Carpeta | Qué hace | Venía de |
 |---|---|---|---|
 | 🍲 Planificación de comidas | `comidas/` | Recetas, menú semanal, lista de la compra y batch cooking | si_chef |
-| 💊 Botiquín | `botiquin/` | Medicamentos, tratamientos, dosis y SIGRE | MediHome |
+| 💊 Botiquín | `botiquin/` | Medicamentos, tratamientos con avisos en Google Calendar (para los niños o para vosotros) y SIGRE | MediHome |
 | 🔧 Garaje | `garaje/` | Vehículos, mantenimientos, ITV, seguro y facturas (con lectura automática) | garatge |
 | ⚖️ Registro de pesos | `pesos/` | Perfiles, registros de peso y objetivos | registro-peso |
 | 💶 Economía | `economia/` | Movimientos, gastos fijos, presupuestos, objetivos y tickets | economia |

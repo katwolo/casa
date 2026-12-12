@@ -1,9 +1,14 @@
 // =====================================================================
 // Sección Botiquín (antes: repositorio MediHome)
 // ---------------------------------------------------------------------
-// Medicamentos, tratamientos y dosis, en la misma Google Sheet de siempre
-// (pestañas Medicaments, Tractaments y Dosis). Propiedad del script:
+// Medicamentos (pestaña Medicaments) y tratamientos con avisos en Google
+// Calendar (pestañas Pautas y Tomas, que el script crea solas).
+// Propiedades del script:
 //   BOTIQUIN_SPREADSHEET_ID = ID de la hoja del botiquín
+//   BOTIQUIN_CALENDARIO_ID  = calendario de los avisos. Lo pone el script al
+//                             crear el primer tratamiento.
+//   BOTIQUIN_TOMAS_CONFIG   = nombres de los niños y de los adultos. Desde la web.
+// Las pestañas antiguas Tractaments y Dosis ya no se usan y no se tocan.
 // Todo va dentro de una función para que sus utilidades no choquen con
 // las de otras secciones.
 // =====================================================================
@@ -27,27 +32,6 @@ const SECCION_BOTIQUIN = (function () {
       TOTAL_COLS: 15,
       HEADERS: ['ID','Nom','PrincipioActivo','Quantitat','Unitat','StockMinim','Caducitat',
                 'Ubicacio','Categoria','Mascota','Notes','SIGRE','DataSIGRE','DataCreacio','Estat'],
-    },
-    tractaments: {
-      SHEET_NAME: 'Tractaments',
-      COLS: {
-        ID: 1, NOM: 2, MEDICAMENT_ID: 3, MEDICAMENT_NOM: 4,
-        DOSIS_QUANTITAT: 5, FREQUENCIA: 6, INSTRUCCIONS: 7,
-        DATA_INICI: 8, DATA_FI: 9, ACTIU: 10, DATA_CREACIO: 11, ESTAT: 12,
-      },
-      TOTAL_COLS: 12,
-      HEADERS: ['ID','Nom','MedicamentID','MedicamentNom','DosisQuantitat',
-                'Frequencia','Instruccions','DataInici','DataFi','Actiu','DataCreacio','Estat'],
-    },
-    dosis: {
-      SHEET_NAME: 'Dosis',
-      COLS: {
-        ID: 1, TRACTAMENT_ID: 2, MEDICAMENT_ID: 3, MEDICAMENT_NOM: 4,
-        QUANTITAT: 5, DATA: 6, HORA: 7, NOTES: 8, DATA_CREACIO: 9, ESTAT: 10,
-      },
-      TOTAL_COLS: 10,
-      HEADERS: ['ID','TractamentID','MedicamentID','MedicamentNom',
-                'Quantitat','Data','Hora','Notes','DataCreacio','Estat'],
     },
   };
 
@@ -74,32 +58,6 @@ const SECCION_BOTIQUIN = (function () {
       fila[C.DATA_SIGRE - 1]   = p.sigreDate      || '';
       fila[C.DATA_CREACIO - 1] = p.createdAt      || ara;
       fila[C.ESTAT - 1]        = 'actiu';
-
-    } else if (entitat === 'tractaments') {
-      fila[C.ID - 1]              = id;
-      fila[C.NOM - 1]             = p.name         || '';
-      fila[C.MEDICAMENT_ID - 1]   = p.medicineId   || '';
-      fila[C.MEDICAMENT_NOM - 1]  = p.medicineName || '';
-      fila[C.DOSIS_QUANTITAT - 1] = p.doseQty      !== undefined ? Number(p.doseQty) : 1;
-      fila[C.FREQUENCIA - 1]      = p.frequency    || 'once';
-      fila[C.INSTRUCCIONS - 1]    = p.instructions || '';
-      fila[C.DATA_INICI - 1]      = p.startDate    || ara;
-      fila[C.DATA_FI - 1]         = p.endDate      || '';
-      fila[C.ACTIU - 1]           = p.active !== false ? 'si' : 'no';
-      fila[C.DATA_CREACIO - 1]    = p.createdAt    || ara;
-      fila[C.ESTAT - 1]           = 'actiu';
-
-    } else if (entitat === 'dosis') {
-      fila[C.ID - 1]             = id;
-      fila[C.TRACTAMENT_ID - 1]  = p.treatmentId  || '';
-      fila[C.MEDICAMENT_ID - 1]  = p.medicineId   || '';
-      fila[C.MEDICAMENT_NOM - 1] = p.medicineName || '';
-      fila[C.QUANTITAT - 1]      = p.quantity      !== undefined ? Number(p.quantity) : 1;
-      fila[C.DATA - 1]           = p.date          || ara;
-      fila[C.HORA - 1]           = p.time          || '';
-      fila[C.NOTES - 1]          = p.notes         || '';
-      fila[C.DATA_CREACIO - 1]   = p.createdAt     || new Date().toISOString();
-      fila[C.ESTAT - 1]          = 'actiu';
 
     } else {
       throw new Error('Entitat no suportada: ' + entitat);
@@ -129,23 +87,6 @@ const SECCION_BOTIQUIN = (function () {
       if (p.notes      !== undefined) sheet.getRange(row, C.NOTES).setValue(p.notes || '');
       if (p.forSIGRE   !== undefined) sheet.getRange(row, C.SIGRE).setValue(p.forSIGRE ? 'si' : 'no');
       if (p.sigreDate  !== undefined) sheet.getRange(row, C.DATA_SIGRE).setValue(p.sigreDate || '');
-
-    } else if (entitat === 'tractaments') {
-      if (p.name         !== undefined) sheet.getRange(row, C.NOM).setValue(p.name);
-      if (p.medicineId   !== undefined) sheet.getRange(row, C.MEDICAMENT_ID).setValue(p.medicineId);
-      if (p.medicineName !== undefined) sheet.getRange(row, C.MEDICAMENT_NOM).setValue(p.medicineName);
-      if (p.doseQty      !== undefined) sheet.getRange(row, C.DOSIS_QUANTITAT).setValue(Number(p.doseQty));
-      if (p.frequency    !== undefined) sheet.getRange(row, C.FREQUENCIA).setValue(p.frequency);
-      if (p.instructions !== undefined) sheet.getRange(row, C.INSTRUCCIONS).setValue(p.instructions || '');
-      if (p.startDate    !== undefined) sheet.getRange(row, C.DATA_INICI).setValue(p.startDate || '');
-      if (p.endDate      !== undefined) sheet.getRange(row, C.DATA_FI).setValue(p.endDate || '');
-      if (p.active       !== undefined) sheet.getRange(row, C.ACTIU).setValue(p.active ? 'si' : 'no');
-
-    } else if (entitat === 'dosis') {
-      if (p.quantity !== undefined) sheet.getRange(row, C.QUANTITAT).setValue(Number(p.quantity));
-      if (p.date     !== undefined) sheet.getRange(row, C.DATA).setValue(p.date || '');
-      if (p.time     !== undefined) sheet.getRange(row, C.HORA).setValue(p.time || '');
-      if (p.notes    !== undefined) sheet.getRange(row, C.NOTES).setValue(p.notes || '');
     }
 
     return {};
@@ -173,19 +114,6 @@ const SECCION_BOTIQUIN = (function () {
       }
     }
     return null;
-  }
-
-  // ── fmtTime ───────────────────────────────────────────────────
-  // Normalizes a Sheets time value (Date object or string) to HH:MM.
-  function fmtTime(v) {
-    if (!v) return '';
-    if (v instanceof Date) {
-      return String(v.getHours()).padStart(2,'0') + ':' + String(v.getMinutes()).padStart(2,'0');
-    }
-    const s = String(v).trim();
-    if (/^\d{1,2}:\d{2}$/.test(s)) return s;
-    const m = s.match(/(\d{2}:\d{2}):\d{2}/);
-    return m ? m[1] : s;
   }
 
   // ── dateToYYYYMM ──────────────────────────────────────────────
@@ -230,41 +158,11 @@ const SECCION_BOTIQUIN = (function () {
       };
     }
 
-    if (entitat === 'tractaments') {
-      return {
-        id:           String(r[C.ID - 1]              || ''),
-        name:         String(r[C.NOM - 1]             || ''),
-        medicineId:   String(r[C.MEDICAMENT_ID - 1]   || ''),
-        medicineName: String(r[C.MEDICAMENT_NOM - 1]  || ''),
-        doseQty:      parseFloat(r[C.DOSIS_QUANTITAT - 1]) || 1,
-        frequency:    String(r[C.FREQUENCIA - 1]      || 'once'),
-        instructions: String(r[C.INSTRUCCIONS - 1]    || ''),
-        startDate:    String(r[C.DATA_INICI - 1]      || '') || null,
-        endDate:      String(r[C.DATA_FI - 1]         || '') || null,
-        active:       String(r[C.ACTIU - 1]).toLowerCase() === 'si',
-        createdAt:    String(r[C.DATA_CREACIO - 1]    || '') || new Date().toISOString(),
-      };
-    }
-
-    if (entitat === 'dosis') {
-      return {
-        id:           String(r[C.ID - 1]              || ''),
-        treatmentId:  String(r[C.TRACTAMENT_ID - 1]   || ''),
-        medicineId:   String(r[C.MEDICAMENT_ID - 1]   || ''),
-        medicineName: String(r[C.MEDICAMENT_NOM - 1]  || ''),
-        quantity:     parseFloat(r[C.QUANTITAT - 1])  || 0,
-        date:         String(r[C.DATA - 1]            || ''),
-        time:         fmtTime(r[C.HORA - 1]),
-        notes:        String(r[C.NOTES - 1]           || ''),
-        createdAt:    String(r[C.DATA_CREACIO - 1]    || '') || new Date().toISOString(),
-      };
-    }
-
     return {};
   }
 
 
-  // Hoja de una entidad (medicaments, tractaments o dosis).
+  // Hoja de una entidad (medicaments).
   function hoja(entitat) {
     const cfg = CFG[String(entitat || '').toLowerCase()];
     if (!cfg) throw new Error('Entitat desconeguda: ' + entitat);
@@ -299,12 +197,381 @@ const SECCION_BOTIQUIN = (function () {
     };
   }
 
+  // =====================================================================
+  // TRATAMIENTOS CON AVISOS EN GOOGLE CALENDAR
+  // ---------------------------------------------------------------------
+  //   Pautas · un tratamiento: para quién, medicamento, dosis, cada cuántas
+  //            horas, cuántos días y la primera toma.
+  //   Tomas  · una fila por toma prevista, con su evento del calendario,
+  //            si está dada o saltada, cuándo y quién la marcó.
+  // Las horas se guardan en milisegundos (columnas Inicio, Prevista, Dada) y,
+  // al lado, en texto para leerlas en la hoja.
+  // Quién marca cada toma lo sabe el script por la clave: 'admin' o 'pareja'.
+  // =====================================================================
+  const TZ = 'Europe/Madrid';
+  const MIN = 60000;
+  const MAX_TOMAS = 150;
+  const URL_WEB = 'https://katwolo.github.io/casa/botiquin/';
+  const PROP_CAL = 'BOTIQUIN_CALENDARIO_ID';
+  const PROP_CFG = 'BOTIQUIN_TOMAS_CONFIG';
+  const TABLAS = {
+    pautas: { hoja: 'Pautas', cab: ['ID', 'Para', 'Medicamento', 'MedicamentoID', 'Dosis', 'Unidad', 'CadaHoras', 'Dias',
+      'Inicio', 'InicioTexto', 'AvisoMin', 'Nota', 'Fin', 'Creada', 'CreadaPor', 'Estado'] },
+    tomas: { hoja: 'Tomas', cab: ['ID', 'PautaID', 'Indice', 'Prevista', 'PrevistaTexto', 'Estado', 'Dada', 'DadaTexto',
+      'Quien', 'EventoID', 'Descontado'] },
+  };
+  Object.keys(TABLAS).forEach(function (k) {
+    const t = TABLAS[k];
+    t.i = {};
+    t.cab.forEach(function (h, n) { t.i[h] = n; });
+  });
+
+  // Lee una pestaña entera (y la crea con sus cabeceras si no existe).
+  function tabla_(clave) {
+    const t = TABLAS[clave];
+    const ss = getSpreadsheet();
+    let sheet = ss.getSheetByName(t.hoja);
+    if (!sheet) {
+      sheet = ss.insertSheet(t.hoja);
+      sheet.getRange(1, 1, 1, t.cab.length).setValues([t.cab])
+        .setBackground('#1E293B').setFontColor('#FFFFFF').setFontWeight('bold');
+      sheet.setFrozenRows(1);
+    }
+    const n = sheet.getLastRow();
+    const filas = n > 1 ? sheet.getRange(2, 1, n - 1, t.cab.length).getValues() : [];
+    return { sheet: sheet, filas: filas, i: t.i, ancho: t.cab.length };
+  }
+
+  function guardarFila_(tabla, k) {
+    tabla.sheet.getRange(k + 2, 1, 1, tabla.ancho).setValues([tabla.filas[k]]);
+  }
+  function guardarTodo_(tabla) {
+    if (tabla.filas.length) tabla.sheet.getRange(2, 1, tabla.filas.length, tabla.ancho).setValues(tabla.filas);
+  }
+
+  const texto_ = function (ms) { return Utilities.formatDate(new Date(ms), TZ, 'dd/MM/yyyy HH:mm'); };
+  const hora_ = function (ms) { return Utilities.formatDate(new Date(ms), TZ, 'HH:mm'); };
+  const num_ = function (n) { return String(Math.round(Number(n) * 100) / 100).replace('.', ','); };
+
+  function config_() {
+    let c = {};
+    try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty(PROP_CFG) || '{}') || {}; } catch (e) {}
+    const nombres = c.nombres || {};
+    return {
+      ninos: Array.isArray(c.ninos) ? c.ninos : ['Bebé', 'Mayor'],
+      nombres: { admin: nombres.admin || 'Iván', pareja: nombres.pareja || 'Pareja' },
+      calendario: c.calendario || 'Medicación casa',
+    };
+  }
+  function nombre_(rol, cfg) { return (cfg.nombres && cfg.nombres[rol]) || rol || ''; }
+
+  // Calendario de los avisos. Con crear = true, lo crea la primera vez.
+  function calendario_(crear) {
+    const props = PropertiesService.getScriptProperties();
+    const id = props.getProperty(PROP_CAL);
+    let cal = id ? CalendarApp.getCalendarById(id) : null;
+    if (!cal && crear) {
+      cal = CalendarApp.createCalendar(config_().calendario, {
+        timeZone: TZ,
+        color: CalendarApp.Color.RED,
+        summary: 'Avisos de medicación creados desde Casa › Botiquín › Tratamientos.',
+      });
+      props.setProperty(PROP_CAL, cal.getId());
+    }
+    return cal;
+  }
+
+  function pautaObj_(f) {
+    const I = TABLAS.pautas.i;
+    return {
+      id: String(f[I.ID] || ''), para: String(f[I.Para] || ''), medicamento: String(f[I.Medicamento] || ''),
+      medicamentoId: String(f[I.MedicamentoID] || ''), dosis: Number(f[I.Dosis]) || 0, unidad: String(f[I.Unidad] || ''),
+      cada: Number(f[I.CadaHoras]) || 0, dias: Number(f[I.Dias]) || 0, inicio: Number(f[I.Inicio]) || 0,
+      aviso: Number(f[I.AvisoMin]) || 0, nota: String(f[I.Nota] || ''), fin: Number(f[I.Fin]) || null,
+      creada: Number(f[I.Creada]) || 0, estado: String(f[I.Estado] || 'activa'),
+    };
+  }
+  function tomaObj_(f) {
+    const I = TABLAS.tomas.i;
+    return {
+      id: String(f[I.ID] || ''), pautaId: String(f[I.PautaID] || ''), indice: Number(f[I.Indice]) || 0,
+      prevista: Number(f[I.Prevista]) || 0, estado: String(f[I.Estado] || 'pendiente'),
+      dada: Number(f[I.Dada]) || null, quien: String(f[I.Quien] || ''),
+    };
+  }
+
+  function tituloEvento_(p, toma, cfg) {
+    const base = p.medicamento + ' ' + num_(p.dosis) + ' ' + p.unidad + ' · ' + p.para;
+    if (toma.estado === 'dada') return '✓ ' + base + ' (dada por ' + nombre_(toma.quien, cfg) + ' a las ' + hora_(toma.dada) + ')';
+    if (toma.estado === 'saltada') return '✗ ' + base + ' (saltada)';
+    return '💊 ' + base;
+  }
+
+  function crearEvento_(cal, p, k, n, prevista, cfg) {
+    const ev = cal.createEvent(tituloEvento_(p, { estado: 'pendiente' }, cfg), new Date(prevista), new Date(prevista + 15 * MIN), {
+      description: 'Toma ' + (k + 1) + ' de ' + n + '.' + (p.nota ? '\n' + p.nota : '') +
+        '\n\nMárcala como dada en Casa › Botiquín › Tratamientos:\n' + URL_WEB,
+    });
+    ev.removeAllReminders();
+    ev.addPopupReminder(p.aviso);
+    return ev.getId();
+  }
+
+  // Lo que ve la web: ajustes, pautas sin borrar (menos las que acabaron hace
+  // más de 30 días) y sus tomas.
+  function estado_() {
+    const cfg = config_();
+    const limite = Date.now() - 30 * 24 * 60 * MIN;
+    const pautas = tabla_('pautas').filas.map(pautaObj_).filter(function (p) { return p.id && p.estado !== 'borrada'; });
+    const porId = {};
+    pautas.forEach(function (p) { porId[p.id] = p; });
+    const tomas = tabla_('tomas').filas.map(tomaObj_).filter(function (t) { return t.id && porId[t.pautaId]; });
+    const ultima = {};
+    tomas.forEach(function (t) { ultima[t.pautaId] = Math.max(ultima[t.pautaId] || 0, t.prevista); });
+    const vivas = {};
+    pautas.forEach(function (p) { if ((ultima[p.id] || p.inicio) >= limite) vivas[p.id] = true; });
+    return {
+      config: cfg,
+      pautas: pautas.filter(function (p) { return vivas[p.id]; }),
+      tomas: tomas.filter(function (t) { return vivas[t.pautaId]; }),
+      calendario: Boolean(PropertiesService.getScriptProperties().getProperty(PROP_CAL)),
+    };
+  }
+
+  // Nuevo tratamiento: guarda la pauta, una fila por toma y un evento por toma.
+  function crearPauta(d, usuario) {
+    const cfg = config_();
+    const txt = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
+    const p = {
+      id: Utilities.getUuid(),
+      para: txt(d.para, 40), medicamento: txt(d.medicamento, 80), medicamentoId: txt(d.medicamentoId, 80),
+      dosis: Number(d.dosis), unidad: txt(d.unidad, 20) || 'ml', cada: Number(d.cada), dias: Number(d.dias),
+      inicio: Number(d.inicio), aviso: Number(d.aviso) || 0, nota: txt(d.nota, 200),
+    };
+    if (!p.para) throw error_('Indica para quién es el tratamiento', 'datos');
+    if (!p.medicamento) throw error_('Indica el medicamento', 'datos');
+    if (!(p.dosis > 0)) throw error_('La dosis tiene que ser mayor que 0', 'datos');
+    if (!(p.cada >= 0.5 && p.cada <= 168)) throw error_('Cada cuántas horas: entre 0,5 y 168', 'datos');
+    if (!(p.dias >= 1 && p.dias <= 60)) throw error_('Durante cuántos días: entre 1 y 60', 'datos');
+    if (!(p.inicio > 0)) throw error_('Falta la hora de la primera toma', 'datos');
+    if ([0, 5, 10, 15, 30].indexOf(p.aviso) < 0) p.aviso = 0;
+    const n = Math.ceil(p.dias * 24 / p.cada);
+    if (n > MAX_TOMAS) throw error_('Salen ' + n + ' tomas y el máximo es ' + MAX_TOMAS + '. Acorta los días o divide el tratamiento en dos.', 'datos');
+
+    return withLock_(function () {
+      const tp = tabla_('pautas'), tt = tabla_('tomas');
+      const P = tp.i, J = tt.i;
+      const fp = new Array(tp.ancho).fill('');
+      fp[P.ID] = p.id; fp[P.Para] = p.para; fp[P.Medicamento] = p.medicamento; fp[P.MedicamentoID] = p.medicamentoId;
+      fp[P.Dosis] = p.dosis; fp[P.Unidad] = p.unidad; fp[P.CadaHoras] = p.cada; fp[P.Dias] = p.dias;
+      fp[P.Inicio] = p.inicio; fp[P.InicioTexto] = texto_(p.inicio); fp[P.AvisoMin] = p.aviso; fp[P.Nota] = p.nota;
+      fp[P.Creada] = Date.now(); fp[P.CreadaPor] = nombre_(usuario.rol, cfg); fp[P.Estado] = 'activa';
+      tp.sheet.appendRow(fp);
+
+      let cal = null, aviso = '';
+      try { cal = calendario_(true); } catch (e) { aviso = 'Tratamiento guardado, pero no se ha podido abrir el calendario (' + e.message + ').'; }
+      const filas = [];
+      for (let k = 0; k < n; k++) {
+        const prevista = p.inicio + k * p.cada * 60 * MIN;
+        const f = new Array(tt.ancho).fill('');
+        f[J.ID] = p.id + '_' + k; f[J.PautaID] = p.id; f[J.Indice] = k; f[J.Prevista] = prevista;
+        f[J.PrevistaTexto] = texto_(prevista); f[J.Estado] = 'pendiente';
+        if (cal && !aviso) {
+          try {
+            f[J.EventoID] = crearEvento_(cal, p, k, n, prevista, cfg);
+            if (k % 10 === 9) Utilities.sleep(250); // Calendar frena si se crean muchos eventos seguidos
+          } catch (e) {
+            aviso = 'Tratamiento guardado, pero solo se han creado ' + k + ' de ' + n + ' avisos en el calendario (' + e.message + ').';
+          }
+        }
+        filas.push(f);
+      }
+      tt.sheet.getRange(tt.sheet.getLastRow() + 1, 1, filas.length, tt.ancho).setValues(filas);
+      return Object.assign(estado_(), { creadas: n, aviso: aviso });
+    });
+  }
+
+  // Suma (o resta, con delta negativo) unidades al stock de un medicamento.
+  function moverStock_(medId, delta) {
+    const h = hoja('medicaments');
+    const t = trobaFila(h.sheet, medId, h.cfg);
+    if (!t) return null;
+    const col = h.cfg.COLS.QUANTITAT;
+    const antes = parseFloat(t.values[col - 1]) || 0;
+    const ahora = Math.max(0, Math.round((antes + delta) * 100) / 100);
+    h.sheet.getRange(t.row, col).setValue(ahora);
+    return { cambio: Math.round(Math.abs(antes - ahora) * 100) / 100, med: { id: medId, quantity: ahora } };
+  }
+
+  // Marca una toma como dada, saltada o pendiente (deshacer).
+  function marcar(d, usuario) {
+    const estado = String(d.estado || '');
+    if (['dada', 'saltada', 'pendiente'].indexOf(estado) < 0) throw error_('Estado no válido', 'datos');
+    const cfg = config_();
+    return withLock_(function () {
+      const tt = tabla_('tomas'), J = tt.i;
+      const k = tt.filas.findIndex(function (f) { return String(f[J.ID]) === String(d.id); });
+      if (k < 0) throw error_('No se encuentra esa toma. Actualiza la página.', 'datos');
+      const f = tt.filas[k];
+      const antes = String(f[J.Estado] || 'pendiente');
+      if (antes === 'cancelada') throw error_('Esa toma ya no forma parte del tratamiento', 'datos');
+      // Si el otro adulto ya la ha marcado, no se pisa: se avisa de quién y cuándo.
+      if (estado !== 'pendiente' && antes !== 'pendiente') {
+        return Object.assign(estado_(), {
+          aviso: antes === 'dada'
+            ? 'Ya la había dado ' + nombre_(String(f[J.Quien]), cfg) + ' a las ' + hora_(Number(f[J.Dada])) + '.'
+            : 'Esa toma ya estaba marcada como saltada.',
+        });
+      }
+      if (estado === antes) return estado_();
+
+      const tp = tabla_('pautas');
+      const fp = tp.filas.find(function (r) { return String(r[tp.i.ID]) === String(f[J.PautaID]); });
+      const p = fp ? pautaObj_(fp) : null;
+      const ahora = Date.now();
+      f[J.Estado] = estado;
+      f[J.Dada] = estado === 'pendiente' ? '' : ahora;
+      f[J.DadaTexto] = estado === 'pendiente' ? '' : texto_(ahora);
+      f[J.Quien] = estado === 'pendiente' ? '' : usuario.rol;
+
+      // Stock del botiquín: se descuenta al darla y se devuelve al deshacer.
+      let medicamento = null;
+      if (p && p.medicamentoId) {
+        if (estado === 'dada') {
+          const r = moverStock_(p.medicamentoId, -p.dosis);
+          if (r) { f[J.Descontado] = r.cambio; medicamento = r.med; }
+        } else if (antes === 'dada' && Number(f[J.Descontado]) > 0) {
+          const r = moverStock_(p.medicamentoId, Number(f[J.Descontado]));
+          f[J.Descontado] = '';
+          if (r) medicamento = r.med;
+        }
+      }
+      guardarFila_(tt, k);
+
+      // Evento: título con ✓ y quién, y sin aviso para que no suene si ya está dada.
+      let aviso = '';
+      if (p && f[J.EventoID]) {
+        try {
+          const cal = calendario_(false);
+          const ev = cal && cal.getEventById(String(f[J.EventoID]));
+          if (ev) {
+            ev.setTitle(tituloEvento_(p, { estado: estado, quien: usuario.rol, dada: ahora }, cfg));
+            ev.removeAllReminders();
+            if (estado === 'pendiente') ev.addPopupReminder(p.aviso);
+          }
+        } catch (e) {
+          aviso = 'Guardado, pero no se ha podido cambiar el aviso del calendario (' + e.message + ').';
+        }
+      }
+      return Object.assign(estado_(), { medicamento: medicamento, aviso: aviso });
+    });
+  }
+
+  // Borra del calendario los eventos de las tomas de una pauta que cumplan
+  // `cual(estado)` y, si se indica, les pone el estado `nuevo`.
+  function quitarTomas_(pautaId, cual, nuevo) {
+    const tt = tabla_('tomas'), J = tt.i;
+    let cal = null, aviso = '', cambios = false;
+    try { cal = calendario_(false); } catch (e) { aviso = 'No se ha podido abrir el calendario para quitar los avisos.'; }
+    tt.filas.forEach(function (f) {
+      if (String(f[J.PautaID]) !== pautaId || !cual(String(f[J.Estado] || 'pendiente'))) return;
+      if (cal && f[J.EventoID]) {
+        try {
+          const ev = cal.getEventById(String(f[J.EventoID]));
+          if (ev) ev.deleteEvent();
+          f[J.EventoID] = '';
+        } catch (e) {
+          aviso = 'Algunos avisos no se han podido quitar del calendario.';
+        }
+      }
+      if (nuevo) f[J.Estado] = nuevo;
+      cambios = true;
+    });
+    if (cambios) guardarTodo_(tt);
+    return aviso;
+  }
+
+  function filaPauta_(tp, id) {
+    const k = tp.filas.findIndex(function (r) { return String(r[tp.i.ID]) === String(id); });
+    if (k < 0) throw error_('No se encuentra ese tratamiento. Actualiza la página.', 'datos');
+    return k;
+  }
+
+  // Finalizar: las tomas pendientes se cancelan y sus avisos se quitan.
+  function finalizar(d) {
+    return withLock_(function () {
+      const tp = tabla_('pautas');
+      const k = filaPauta_(tp, d.id);
+      tp.filas[k][tp.i.Fin] = Date.now();
+      guardarFila_(tp, k);
+      const aviso = quitarTomas_(String(d.id), function (e) { return e === 'pendiente'; }, 'cancelada');
+      return Object.assign(estado_(), { aviso: aviso });
+    });
+  }
+
+  // Borrar: desaparece de la web y se quitan todos sus eventos. La fila queda
+  // en la hoja marcada como «borrada».
+  function borrar(d) {
+    return withLock_(function () {
+      const tp = tabla_('pautas');
+      const k = filaPauta_(tp, d.id);
+      tp.filas[k][tp.i.Estado] = 'borrada';
+      guardarFila_(tp, k);
+      const aviso = quitarTomas_(String(d.id), function () { return true; }, null);
+      return Object.assign(estado_(), { aviso: aviso });
+    });
+  }
+
+  // Nombres de los niños, de los adultos y del calendario. Un tratamiento puede
+  // ser para cualquiera de ellos: los niños o los dos adultos.
+  function guardarConfig(d) {
+    const antes = config_();
+    const limpia = function (v) { return String(v || '').trim().slice(0, 30); };
+    // Llegan por posición (con huecos) para saber qué nombre ha cambiado.
+    const crudos = (Array.isArray(d.ninos) ? d.ninos : []).map(limpia).slice(0, 4);
+    const ninos = crudos.filter(Boolean);
+    const nombres = d.nombres || {};
+    const nuevo = {
+      ninos: ninos,
+      nombres: { admin: limpia(nombres.admin) || antes.nombres.admin, pareja: limpia(nombres.pareja) || antes.nombres.pareja },
+      calendario: limpia(d.calendario) || antes.calendario,
+    };
+    return withLock_(function () {
+      // Si cambia el nombre de alguien, se cambia también en sus tratamientos.
+      const cambios = {};
+      antes.ninos.forEach(function (n, k) { if (crudos[k] && crudos[k] !== n) cambios[n] = crudos[k]; });
+      ['admin', 'pareja'].forEach(function (r) {
+        if (nuevo.nombres[r] !== antes.nombres[r]) cambios[antes.nombres[r]] = nuevo.nombres[r];
+      });
+      if (Object.keys(cambios).length) {
+        const tp = tabla_('pautas'), P = tp.i;
+        let tocado = false;
+        tp.filas.forEach(function (f) {
+          const c = cambios[String(f[P.Para])];
+          if (c) { f[P.Para] = c; tocado = true; }
+        });
+        if (tocado) guardarTodo_(tp);
+      }
+      PropertiesService.getScriptProperties().setProperty(PROP_CFG, JSON.stringify(nuevo));
+      if (nuevo.calendario !== antes.calendario) {
+        try { const cal = calendario_(false); if (cal) cal.setName(nuevo.calendario); } catch (e) {}
+      }
+      return estado_();
+    });
+  }
+
   return {
     acciones: {
       llistar: { tipo: 'ver', fn: llistar },
       crear: escritura(crear),
       editar: escritura(editar),
       eliminar: escritura(eliminar),
+      tomasListar: { tipo: 'ver', fn: function () { return estado_(); } },
+      tomasCrear: { tipo: 'editar', fn: crearPauta },
+      tomasMarcar: { tipo: 'editar', fn: marcar },
+      tomasFinalizar: { tipo: 'editar', fn: finalizar },
+      tomasBorrar: { tipo: 'editar', fn: borrar },
+      tomasConfig: { tipo: 'editar', fn: guardarConfig },
     },
   };
 })();

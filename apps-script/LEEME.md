@@ -9,7 +9,7 @@ Un único proyecto de Apps Script para todas las secciones de Casa. Controla qui
 | `Codigo.gs` | Recibe las peticiones y las envía a la sección correspondiente. |
 | `acceso.gs` | Claves, permisos de la pareja y registro de intentos fallidos. |
 | `comidas.gs` | Sección Comidas: recetas (también desde un enlace de YouTube o de una web), menú semanal, lista de la compra y plan de batch cooking. |
-| `botiquin.gs` | Sección Botiquín: medicamentos, tratamientos y dosis. |
+| `botiquin.gs` | Sección Botiquín: medicamentos y tratamientos con un aviso en Google Calendar por cada toma. |
 | `pesos.gs` | Sección Pesos: perfiles y registros de peso. |
 | `garaje.gs` | Sección Garaje: vehículos, registros y facturas en Drive (con lectura OCR). |
 | `economia.gs` | Sección Economía: movimientos, gastos fijos, presupuestos, objetivos y tickets en Drive. |
@@ -49,6 +49,8 @@ Si quieres no tener que pegar la URL en cada dispositivo, ponla también en `com
 | `NOTES_SPREADSHEET_ID` | Tú, a mano | ID de la Google Sheet de Notes (la del repositorio diario). |
 | `NOTES_FOLDER_ID` | Tú, a mano | ID de la carpeta de fotos y grabaciones de Notes (`FOLDER_ID` en el código original: `1MSY4B9YGGNCExrQkpKkp7rWHCIaRtD_y`). |
 | `GEMINI_API_KEY` | Tú, a mano | Tu clave de la API de Gemini. Si falta o Gemini falla, cada sección usa su lector de antes. |
+| `BOTIQUIN_CALENDARIO_ID` | El script | Calendario de los avisos de medicación. Lo crea el script con el primer tratamiento. |
+| `BOTIQUIN_TOMAS_CONFIG` | Botiquín › Tratamientos › ⚙️ | Nombres de los niños, de los dos adultos y del calendario. |
 | `CLAVE_PAREJA` | Ajustes | Clave de tu pareja. Se crea, cambia o quita desde Ajustes. |
 | `PERMISOS_PAREJA` | Ajustes | Ninguno / ver / editar en cada sección. |
 | `AVISO_EMAIL` | Ajustes | `si` para recibir un correo si alguien usa una clave incorrecta (como mucho uno por hora). |
@@ -63,7 +65,7 @@ Pega los archivos nuevos y haz **Implementar → Gestionar implementaciones → 
 | Sección | Archivo | Propiedad con la hoja | Notas |
 |---|---|---|---|
 | Comidas | `comidas.gs` | `COMIDAS_SPREADSHEET_ID` | Usa la misma hoja que la web original si_chef. La caché de Casa dura 5 minutos, por si alguien edita la hoja directamente o desde el script antiguo. |
-| Botiquín | `botiquin.gs` | `BOTIQUIN_SPREADSHEET_ID` | Usa la misma hoja que la web original MediHome (pestañas Medicaments, Tractaments y Dosis). |
+| Botiquín | `botiquin.gs` | `BOTIQUIN_SPREADSHEET_ID` | Usa la misma hoja que la web original MediHome. Los medicamentos siguen en Medicaments; los tratamientos van en Pautas y Tomas, que el script crea solas. Las pestañas antiguas Tractaments y Dosis ya no se usan: el script no las toca y puedes borrarlas a mano. Necesita el permiso de Google Calendar (ver abajo). |
 | Pesos | `pesos.gs` | `PESOS_SPREADSHEET_ID` | Usa la misma hoja que la web original registro-peso. Las fechas se leen y escriben en la zona horaria de la propia hoja, para que no cambien de día. |
 | Garaje | `garaje.gs` | `GARAJE_SS_ID` y `GARAJE_ROOT_ID` | Usa la misma hoja y la misma carpeta de facturas que la web original garatge. A diferencia del original, no crea nada si faltan los IDs: muestra un error. Necesita los permisos de Drive y de conexiones externas (para leer facturas). |
 | Economía | `economia.gs` | `ECONOMIA_SPREADSHEET_ID` y `ECONOMIA_FOLDER_ID` | Usa la misma hoja y la misma carpeta de tickets que la web original. No crea nada si faltan los IDs. Con permiso de solo ver, la sincronización devuelve los datos pero ignora lo que envía el móvil. **El script original debe seguir dentro de la hoja**: su función `onEdit` marca las filas que editas a mano para que lleguen a la app, y eso solo funciona desde un script que vive en la hoja. |
@@ -80,6 +82,28 @@ Los navegadores guardan una copia de `comun/casa.js`, `comun/estilo.css` y `ajus
 1. Comprueba que `appsscript.json` del proyecto tiene la lista `oauthScopes` de este repositorio. Si una sección nueva necesita otro servicio de Google (por ejemplo Drive), se añade ahí.
 2. En el editor, elige la función `autorizar` en el desplegable de arriba y pulsa **▶ Ejecutar**. Acepta la ventana de permisos de Google. En el registro verás si puede abrir cada hoja.
 3. Publica una **nueva versión** de la implementación.
+
+## Botiquín: tratamientos con avisos en Google Calendar
+
+En **Botiquín › Tratamientos** se crea un tratamiento para uno de los niños o para uno de vosotros: medicamento, dosis, cada cuántas horas, cuántos días y la primera toma. El script hace el resto:
+
+| Qué | Cómo |
+|---|---|
+| Tomas | Una fila por toma en la pestaña **Tomas** (como mucho 150 por tratamiento). |
+| Avisos | Un evento de 15 minutos por toma en el calendario **«Medicación casa»**, con aviso a la hora o unos minutos antes. El calendario se crea solo en tu cuenta con el primer tratamiento. |
+| Marcar como dada | Se apunta la hora y quién la ha dado (por la clave: tú o tu pareja). El evento pasa a «✓ … (dada por…)» y se le quita el aviso, para que no suene si se dio antes. Si el otro ya la había marcado, no se pisa: avisa de quién y a qué hora. |
+| Stock | Si el medicamento está en el botiquín, cada toma dada se descuenta de su cantidad, y se devuelve al deshacer. |
+| Finalizar / Borrar | Finalizar cancela las tomas pendientes y quita sus avisos. Borrar quita el tratamiento de la web y todos sus eventos (la fila queda en la hoja marcada como «borrada»). |
+
+La web lo enseña de tres formas, a elegir en cada móvil: **Esfera** de 24 horas, **Tarjetas** (una por persona con su cuenta atrás) y **Agenda**. Debajo, la lista de tomas de hoy y las próximas 48 horas, y cada tratamiento con su progreso. Antes de dar una toma, avisa si falta más de media hora o si ya se dio otra hace poco.
+
+**Para activarlo (una vez):**
+
+1. Pega `botiquin.gs`, `Codigo.gs` y `appsscript.json` en el proyecto Casa (el manifiesto trae el permiso nuevo de Calendar).
+2. Ejecuta `autorizar` y acepta el permiso de Google Calendar. En el registro debe salir «Calendario de medicación: permiso ✓».
+3. Publica una **nueva versión** de la implementación.
+4. Crea el primer tratamiento. Después, en Google Calendar (ordenador): junto a «Medicación casa», ⋮ › Configuración y uso compartido › compártelo con el correo de tu pareja.
+5. En el móvil de tu pareja, en la app de Google Calendar: activa ese calendario y pon su notificación en «Al empezar». En el tuyo basta con que esté activado, porque cada toma ya lleva su aviso.
 
 ## Lectura con Gemini
 
