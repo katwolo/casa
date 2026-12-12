@@ -526,6 +526,7 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
           <option value="gotas">Gotas</option>
           <option value="ampollas">Ampollas</option>
           <option value="parches">Parches</option>
+          <option value="pipetas">Pipetas</option>
           <option value="unidades">Unidades</option>
         </select>
       </div>
@@ -544,12 +545,7 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
       </select>
     </div>
     <div class="fg" id="mm-pet-row" style="display:none"><label>Mascota</label>
-      <select class="fc" id="mm-pet">
-        <option value="">Seleccionar…</option>
-        <option value="perro">Perro</option>
-        <option value="gato">Gato</option>
-        <option value="ambos">Ambos</option>
-      </select>
+      <select class="fc" id="mm-pet"></select>
     </div>
     <div class="fg"><label>Uso</label>
       <select class="fc" id="mm-uso">
@@ -581,7 +577,7 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
 <div class="overlay" id="m-treat">
   <div class="modal">
     <div class="modal-handle"></div>
-    <div class="modal-ttl">Nuevo tratamiento</div>
+    <div class="modal-ttl" id="nt-ttl">Nuevo tratamiento</div>
     <div class="fg"><label>Para</label>
       <div class="tm-opts" id="nt-para"></div>
       <input class="fc mt2" id="nt-otro" type="text" placeholder="…u otra persona" maxlength="40" autocomplete="off">
@@ -602,6 +598,7 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
           <option value="sobres">Sobres</option>
           <option value="mg">mg</option>
           <option value="supositorios">Supositorios</option>
+          <option value="pipetas">Pipetas</option>
           <option value="unidades">Unidades</option>
         </select>
       </div>
@@ -628,7 +625,7 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
         </select>
       </div>
     </div>
-    <div class="fg"><label for="nt-inicio">Primera toma *</label><input class="fc" id="nt-inicio" type="datetime-local"></div>
+    <div class="fg"><label for="nt-inicio" id="nt-inicio-lbl">Primera toma *</label><input class="fc" id="nt-inicio" type="datetime-local"></div>
     <div class="fg"><label for="nt-nota">Nota</label><input class="fc" id="nt-nota" type="text" placeholder="Ej: Con comida, agitar antes" maxlength="200" autocomplete="off"></div>
     <div class="tm-resumen" id="nt-resumen"></div>
     <div class="f-hint">Pon siempre la dosis y la pauta que indique el pediatra o el prospecto.</div>
@@ -650,12 +647,15 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
       <div class="fg"><label for="ta-n1">Niño 2</label><input class="fc" id="ta-n1" type="text" maxlength="30"></div>
     </div>
     <div class="fg"><label for="ta-n2">Niño 3 (opcional)</label><input class="fc" id="ta-n2" type="text" maxlength="30"></div>
+    <div class="set-grp-ttl mt3">Mascotas</div>
+    <div id="ta-mascotas"></div>
+    <div class="f-hint" style="margin:-.375rem 0 .875rem">Deja el nombre en blanco para quitar una. Sus medicamentos del botiquín se eligen por estos nombres.</div>
     <div class="set-grp-ttl mt3">Adultos</div>
     <div class="f-row">
       <div class="fg"><label for="ta-admin">Tú (tu clave)</label><input class="fc" id="ta-admin" type="text" maxlength="30"></div>
       <div class="fg"><label for="ta-pareja">Tu pareja (su clave)</label><input class="fc" id="ta-pareja" type="text" maxlength="30"></div>
     </div>
-    <div class="f-hint" style="margin:-.375rem 0 .875rem">Un tratamiento puede ser para los niños o para vosotros. Con estos nombres se ve también quién ha dado cada toma.</div>
+    <div class="f-hint" style="margin:-.375rem 0 .875rem">Un tratamiento puede ser para los niños, para las mascotas o para vosotros. Con estos nombres se ve también quién ha dado cada toma.</div>
     <div class="fg"><label for="ta-cal">Calendario de Google</label><input class="fc" id="ta-cal" type="text" maxlength="30"></div>
     <div class="tm-info">
       <b>Para que el aviso suene en los dos móviles</b>
@@ -1008,7 +1008,7 @@ const App = (() => {
         <div class="med-tags">
           <span class="med-tag">${esc(m.unit)}</span>
           ${m.usage?`<span class="med-tag med-tag-blue">${esc(m.usage)}</span>`:''}
-          ${m.category?`<span class="med-tag med-tag-green">${esc(m.category)}${m.pet&&m.category==='animales'?' · '+esc(m.pet):''}</span>`:''}
+          ${m.category?`<span class="med-tag med-tag-green">${esc(m.category)}${m.pet&&m.category==='animales'?' · '+petLabel(m.pet):''}</span>`:''}
         </div>
         <div class="med-meta">
           <span class="chip c-stock ${ss}">📦 ${m.quantity} ${esc(m.unit)}</span>
@@ -1034,12 +1034,15 @@ const App = (() => {
   const TM_H = 36e5, TM_M = 6e4, TM_MAX = 150;
   const TM_COLORES = ['#EA580C', '#2563EB', '#7C3AED', '#CA8A04'];   // niños
   const TM_COLOR_ADULTO = { admin: '#0D9488', pareja: '#DB2777' };   // vosotros dos
+  const TM_COLORES_MASC = ['#65A30D', '#0284C7', '#A16207', '#C026D3', '#475569', '#BE123C'];   // mascotas
+  const TM_MASC_INI = [{ nombre: 'Gato 1', tipo: 'gato' }, { nombre: 'Gato 2', tipo: 'gato' }, { nombre: 'Perra', tipo: 'perro' }];
+  const TM_MASC_EMOJI = { gato: '🐱', perro: '🐶' };
   const TM_VISTAS = ['esfera', 'tarjetas', 'agenda'];
   let tmVista = 'esfera', tmSig = null, tmTic = 0;
   try { const v = localStorage.getItem('mh_tm_vista'); if (TM_VISTAS.includes(v)) tmVista = v; } catch (e) {}
 
   function tmVacio() {
-    return { config: { ninos: ['Bebé', 'Mayor'], nombres: { admin: 'Iván', pareja: 'Pareja' }, calendario: 'Medicación casa' }, pautas: [], tomas: [] };
+    return { config: { ninos: ['Bebé', 'Mayor'], mascotas: TM_MASC_INI, nombres: { admin: 'Iván', pareja: 'Pareja' }, calendario: 'Medicación casa' }, pautas: [], tomas: [] };
   }
   const tmSod = (ms = Date.now()) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const tmHora = ms => new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
@@ -1061,10 +1064,16 @@ const App = (() => {
   const tmNinos = () => (S.tm.config.ninos || []).filter(Boolean);
   const tmAdultos = () => ['admin', 'pareja'].map(r => (S.tm.config.nombres || {})[r]).filter(Boolean);
   // Para quién puede ser un tratamiento: los niños y los dos adultos.
-  const tmPersonas = () => [...new Set([...tmNinos(), ...tmAdultos()])];
+  const tmMascotas = () => ((S.tm && S.tm.config.mascotas) || TM_MASC_INI).filter(m => m && m.nombre);
+  const tmMascota = para => tmMascotas().find(m => m.nombre === para) || null;
+  const tmPersonas = () => [...new Set([...tmNinos(), ...tmAdultos(), ...tmMascotas().map(m => m.nombre)])];
+  // Nombre con su emoji si es una mascota.
+  const tmNombre = para => { const m = tmMascota(para); return m ? `${TM_MASC_EMOJI[m.tipo] || '🐾'} ${esc(para)}` : esc(para); };
   const tmColor = para => {
     const k = tmNinos().indexOf(para);
     if (k >= 0) return TM_COLORES[k % TM_COLORES.length];
+    const km = tmMascotas().findIndex(m => m.nombre === para);
+    if (km >= 0) return TM_COLORES_MASC[km % TM_COLORES_MASC.length];
     const n = S.tm.config.nombres || {};
     return para === n.admin ? TM_COLOR_ADULTO.admin : para === n.pareja ? TM_COLOR_ADULTO.pareja : '#64748B';
   };
@@ -1075,7 +1084,7 @@ const App = (() => {
     return l;
   };
   const tmQuien = rol => (S.tm.config.nombres || {})[rol] || rol || '';
-  const tmChip = para => `<span class="tm-kid" style="--c:${tmColor(para)}">${esc(para)}</span>`;
+  const tmChip = para => `<span class="tm-kid" style="--c:${tmColor(para)}">${tmNombre(para)}</span>`;
   const tmDosis = p => `${tmNum(p.dosis)} ${esc(p.unidad)}`;
   const tmPuedeEditar = () => PERMISO !== 'ver';
 
@@ -1222,6 +1231,7 @@ const App = (() => {
         <div class="tm-celdas" role="img" aria-label="${dadas} de ${ds.length} tomas dadas">${celdas}</div>
         <div class="tm-meta"><b>${dadas} de ${ds.length} dadas</b>${fin ? '' : ` · ${pend} ${pend === 1 ? 'aviso pendiente' : 'avisos pendientes'}, ${p.aviso ? p.aviso + ' min antes' : 'a la hora'}`}</div>
         <div class="treat-actions">
+          ${fin || p.fin ? '' : `<button class="btn btn-s btn-sm" data-tm-act="editar" data-pauta="${esc(p.id)}">✏️ Editar</button>`}
           ${fin ? '' : `<button class="btn btn-s btn-sm" data-tm-act="finalizar" data-pauta="${esc(p.id)}">⏹ Finalizar</button>`}
           <button class="btn btn-d btn-sm" data-tm-act="borrar" data-pauta="${esc(p.id)}">🗑️${fin ? ' Borrar' : ''}</button>
         </div>
@@ -1339,12 +1349,31 @@ const App = (() => {
       () => tmAccion('tomasBorrar', { id }, 'Tratamiento borrado'), 'Borrar');
   }
 
-  // ── Nuevo tratamiento ──
-  function tmNueva() {
+  // ── Nuevo tratamiento (o editar uno en curso, con el mismo formulario) ──
+  let tmEditId = null;
+  const tmFechaInput = ms => { const d = new Date(ms), p2 = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+  // Tomas ya marcadas (dadas o saltadas) y pendientes de un tratamiento.
+  function tmEstadoPauta(id) {
+    const mias = tmTodas().filter(d => d.t.id === id);
+    return { marcadas: mias.filter(d => d.st === 'given' || d.st === 'skipped').length, pendientes: mias.filter(d => d.st === 'up' || d.st === 'late') };
+  }
+  // Igual que horasTomas_ en el script: desde `desde`, cada `cada` horas, hasta que acaban los días contados desde `inicio`.
+  function tmHoras(inicio, desde, cada, dias) {
+    const fin = inicio + dias * 24 * TM_H, r = [];
+    for (let t = desde; t < fin - 1000 && r.length <= TM_MAX; t += cada * TM_H) r.push(t);
+    return r;
+  }
+  function tmEditar(id) {
+    const p = S.tm.pautas.find(x => x.id === id);
+    if (!p) return;
+    tmNueva(p);
+  }
+  function tmNueva(edit) {
     if (!tmPuedeEditar()) return;
     if (!conectado()) { toast('Conecta este dispositivo a Casa (Ajustes) para crear avisos.', 'err'); return; }
+    tmEditId = edit && edit.id ? edit.id : null;
     document.getElementById('nt-para').innerHTML = tmPersonas().map((n, i) =>
-      `<label class="tm-opt" style="--c:${tmColor(n)}"><input type="radio" name="nt-para" value="${esc(n)}"${i === 0 ? ' checked' : ''}>${esc(n)}</label>`).join('');
+      `<label class="tm-opt" style="--c:${tmColor(n)}"><input type="radio" name="nt-para" value="${esc(n)}"${i === 0 ? ' checked' : ''}>${tmNombre(n)}</label>`).join('');
     document.getElementById('nt-med').innerHTML = '<option value="">Otro (escribir el nombre)</option>' +
       S.meds.filter(m => !m.forSIGRE).map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${tmNum(m.quantity)} ${esc(m.unit)})</option>`).join('');
     ['nt-otro', 'nt-nombre', 'nt-dosis', 'nt-nota'].forEach(i => { document.getElementById(i).value = ''; });
@@ -1352,11 +1381,33 @@ const App = (() => {
     document.getElementById('nt-cada').value = 8;
     document.getElementById('nt-dias').value = 5;
     document.getElementById('nt-aviso').value = '0';
-    const d = new Date(Math.ceil(Date.now() / (5 * TM_M)) * 5 * TM_M), p2 = n => String(n).padStart(2, '0');
-    document.getElementById('nt-inicio').value = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    document.getElementById('nt-inicio').value = tmFechaInput(Math.ceil(Date.now() / (5 * TM_M)) * 5 * TM_M);
+    let lblInicio = 'Primera toma *';
+    if (tmEditId) {
+      const p = edit;
+      const radio = [...document.querySelectorAll('input[name="nt-para"]')].find(r => r.value === p.para);
+      if (radio) radio.checked = true; else document.getElementById('nt-otro').value = p.para;
+      const med = p.medicamentoId && S.meds.find(m => m.id === p.medicamentoId);
+      document.getElementById('nt-med').value = med ? med.id : '';
+      if (!med) document.getElementById('nt-nombre').value = p.medicamento;
+      const uni = document.getElementById('nt-unidad');
+      if (![...uni.options].some(o => o.value === p.unidad)) uni.insertAdjacentHTML('beforeend', `<option value="${esc(p.unidad)}">${esc(p.unidad)}</option>`);
+      uni.value = p.unidad;
+      document.getElementById('nt-dosis').value = p.dosis;
+      document.getElementById('nt-cada').value = p.cada;
+      document.getElementById('nt-dias').value = p.dias;
+      document.getElementById('nt-aviso').value = String(p.aviso || 0);
+      document.getElementById('nt-nota').value = p.nota || '';
+      const e = tmEstadoPauta(p.id);
+      const sig = e.pendientes.length ? e.pendientes[0].at : p.inicio;
+      document.getElementById('nt-inicio').value = tmFechaInput(sig);
+      if (e.marcadas) lblInicio = 'Siguiente toma *';
+    }
+    document.getElementById('nt-ttl').textContent = tmEditId ? 'Editar tratamiento' : 'Nuevo tratamiento';
+    document.getElementById('nt-inicio-lbl').textContent = lblInicio;
     tmMedCambia(); tmResumen();
     const btn = document.getElementById('nt-save');
-    btn.disabled = false; btn.textContent = 'Crear avisos';
+    btn.disabled = false; btn.textContent = tmEditId ? 'Guardar cambios' : 'Crear avisos';
     document.getElementById('m-treat').classList.add('active');
   }
   // Con un medicamento del botiquín, la unidad es la suya y cada toma dada se descuenta del stock.
@@ -1393,6 +1444,18 @@ const App = (() => {
   function tmResumen() {
     const f = tmLeer(), el = document.getElementById('nt-resumen');
     if (!(f.cada > 0 && f.dias > 0 && f.inicio)) { el.textContent = 'Indica cada cuántas horas, cuántos días y la primera toma.'; return; }
+    if (tmEditId) {
+      const p = S.tm.pautas.find(x => x.id === tmEditId), e = tmEstadoPauta(tmEditId);
+      const hs = tmHoras(e.marcadas ? p.inicio : f.inicio, f.inicio, f.cada, f.dias), m = hs.length;
+      const aviso = f.aviso ? f.aviso + ' min antes' : 'a la hora';
+      el.textContent = !m
+        ? `Con ${tmNum(f.dias)} ${f.dias == 1 ? 'día' : 'días'} desde la primera toma (${tmDia(p.inicio)}, ${tmHora(p.inicio)}) ya no queda ninguna toma a partir de esa hora. Alarga los días o usa Finalizar.`
+        : e.marcadas + m > TM_MAX ? `Salen demasiadas tomas: el máximo es ${TM_MAX}. Acorta los días.`
+        : (e.marcadas ? `Las ${e.marcadas} tomas ya marcadas se quedan como están. ` : '') +
+          `Las ${e.pendientes.length} pendientes y sus avisos se cambian por ${m} ${m === 1 ? 'toma' : 'tomas'} con aviso ${aviso}: desde el ${tmDia(hs[0])} a las ${tmHora(hs[0])} hasta el ${tmDia(hs[m - 1])} a las ${tmHora(hs[m - 1])}.` +
+          (e.marcadas ? ' Los días se cuentan desde la primera toma.' : '');
+      return;
+    }
     const n = Math.ceil(f.dias * 24 / f.cada), fin = f.inicio + (n - 1) * f.cada * TM_H;
     el.textContent = n > TM_MAX
       ? `Salen ${n} tomas y el máximo es ${TM_MAX}. Acorta los días.`
@@ -1404,17 +1467,25 @@ const App = (() => {
     if (!f.medicamento) return toast('Indica el medicamento', 'err');
     if (!(f.dosis > 0)) return toast('Indica la dosis por toma', 'err');
     if (!(f.cada >= 0.5 && f.dias >= 1 && f.inicio)) return toast('Revisa cada cuántas horas, los días y la primera toma', 'err');
-    if (Math.ceil(f.dias * 24 / f.cada) > TM_MAX) return toast(`Demasiadas tomas: el máximo es ${TM_MAX}`, 'err');
-    const btn = document.getElementById('nt-save');
-    btn.disabled = true; btn.textContent = 'Creando avisos…';
+    const btn = document.getElementById('nt-save'), editando = tmEditId;
+    if (editando) {
+      const p = S.tm.pautas.find(x => x.id === editando), e = tmEstadoPauta(editando);
+      const m = tmHoras(e.marcadas ? p.inicio : f.inicio, f.inicio, f.cada, f.dias).length;
+      if (!m) return toast('No queda ninguna toma a partir de esa hora: alarga los días o usa Finalizar', 'err');
+      if (e.marcadas + m > TM_MAX) return toast(`Demasiadas tomas: el máximo es ${TM_MAX}`, 'err');
+    } else if (Math.ceil(f.dias * 24 / f.cada) > TM_MAX) return toast(`Demasiadas tomas: el máximo es ${TM_MAX}`, 'err');
+    const lbl = editando ? 'Guardar cambios' : 'Crear avisos';
+    btn.disabled = true; btn.textContent = editando ? 'Cambiando avisos…' : 'Creando avisos…';
     try {
-      const r = await tmLlamar('tomasCrear', f, 180000);
+      const r = await tmLlamar(editando ? 'tomasEditar' : 'tomasCrear', editando ? Object.assign({ id: editando }, f) : f, 180000);
       closeM('m-treat'); tmAplicar(r);
-      if (!r.aviso) toast(`✓ ${r.creadas} tomas con aviso en «${S.tm.config.calendario}»`, 'ok');
+      if (!r.aviso) toast(editando
+        ? `✓ Tratamiento cambiado: ${r.creadas} ${r.creadas === 1 ? 'toma pendiente' : 'tomas pendientes'} con aviso en «${S.tm.config.calendario}»`
+        : `✓ ${r.creadas} tomas con aviso en «${S.tm.config.calendario}»`, 'ok');
     } catch (e) {
-      toast('No se ha podido crear: ' + e.message, 'err');
+      toast((editando ? 'No se ha podido cambiar: ' : 'No se ha podido crear: ') + e.message, 'err');
     } finally {
-      btn.disabled = false; btn.textContent = 'Crear avisos';
+      btn.disabled = false; btn.textContent = lbl;
     }
   }
 
@@ -1425,13 +1496,21 @@ const App = (() => {
     document.getElementById('ta-admin').value = c.nombres.admin || '';
     document.getElementById('ta-pareja').value = c.nombres.pareja || '';
     document.getElementById('ta-cal').value = c.calendario || '';
+    const ms = tmMascotas();
+    document.getElementById('ta-mascotas').innerHTML = [0, 1, 2, 3, 4].map(i => {
+      const m = ms[i] || { nombre: '', tipo: 'gato' };
+      return `<div class="f-row ta-masc">
+        <div class="fg"><label for="ta-m${i}">Mascota ${i + 1}${i >= ms.length ? ' (opcional)' : ''}</label><input class="fc" id="ta-m${i}" type="text" maxlength="30" value="${esc(m.nombre)}"></div>
+        <div class="fg"><label for="ta-mt${i}">Es</label><select class="fc" id="ta-mt${i}"><option value="gato"${m.tipo === 'gato' ? ' selected' : ''}>🐱 Gato</option><option value="perro"${m.tipo === 'perro' ? ' selected' : ''}>🐶 Perro</option></select></div>
+      </div>`;
+    }).join('');
     document.getElementById('ta-pareja-txt').textContent = c.nombres.pareja || 'tu pareja';
     document.getElementById('m-tm-ajustes').classList.add('active');
   }
   async function tmGuardarAjustes() {
     const v = id => document.getElementById(id).value.trim();
     // Los huecos se mandan tal cual: el script cambia el nombre en los tratamientos por posición.
-    const datos = { ninos: [v('ta-n0'), v('ta-n1'), v('ta-n2')], nombres: { admin: v('ta-admin'), pareja: v('ta-pareja') }, calendario: v('ta-cal') };
+    const datos = { ninos: [v('ta-n0'), v('ta-n1'), v('ta-n2')], mascotas: [0, 1, 2, 3, 4].map(i => ({ nombre: v('ta-m' + i), tipo: v('ta-mt' + i) })), nombres: { admin: v('ta-admin'), pareja: v('ta-pareja') }, calendario: v('ta-cal') };
     if (!datos.nombres.admin || !datos.nombres.pareja) return toast('Pon el nombre de los dos adultos', 'err');
     const btn = document.getElementById('ta-save');
     btn.disabled = true;
@@ -1455,6 +1534,7 @@ const App = (() => {
     if (a === 'dar') tmDar(b.dataset.toma);
     else if (a === 'saltar') tmMarcar(b.dataset.toma, 'saltada');
     else if (a === 'deshacer') tmMarcar(b.dataset.toma, 'pendiente');
+    else if (a === 'editar') tmEditar(b.dataset.pauta);
     else if (a === 'finalizar') tmFinalizar(b.dataset.pauta);
     else if (a === 'borrar') tmBorrar(b.dataset.pauta);
   }
@@ -1519,19 +1599,35 @@ const App = (() => {
       document.getElementById('mm-uso').value    = m.usage || '';
       document.getElementById('mm-notes').value  = m.notes || '';
       document.getElementById('mm-sigre').checked= !!m.forSIGRE;
-      document.getElementById('mm-pet').value    = m.pet || '';
+      petOptions(m.pet || '');
     } else {
       ['mm-name','mm-qty','mm-min','mm-exp','mm-lab','mm-loc','mm-notes'].forEach(id=>document.getElementById(id).value='');
       document.getElementById('mm-unit').value='comprimidos';
       document.getElementById('mm-cat').value='';
       document.getElementById('mm-uso').value='';
       document.getElementById('mm-sigre').checked=false;
-      document.getElementById('mm-pet').value='';
+      petOptions('');
     }
     document.getElementById('mm-pet-row').style.display =
       document.getElementById('mm-cat').value === 'animales' ? '' : 'none';
     document.getElementById('m-med').classList.add('active');
     document.getElementById('mm-name').focus();
+  }
+
+  // Mascota de un medicamento: el nombre de una de ellas, o todos los gatos / perros / todas.
+  // 'gato', 'perro' y 'ambos' son los valores de antes y siguen valiendo.
+  const PET_GRUPOS = { gato: '🐱 Todos los gatos', perro: '🐶 Todos los perros', ambos: '🐾 Todas las mascotas' };
+  function petLabel(v) {
+    if (PET_GRUPOS[v]) return PET_GRUPOS[v];
+    const m = tmMascota(v);
+    return m ? `${TM_MASC_EMOJI[m.tipo] || '🐾'} ${esc(v)}` : esc(v);
+  }
+  function petOptions(sel) {
+    const ms = tmMascotas(), tipos = new Set(ms.map(m => m.tipo));
+    const ops = [['', 'Seleccionar…'], ...ms.map(m => [m.nombre, petLabel(m.nombre)]),
+      ...['gato', 'perro'].filter(t => tipos.has(t) || sel === t).map(t => [t, PET_GRUPOS[t]]), ['ambos', PET_GRUPOS.ambos]];
+    if (sel && !ops.some(o => o[0] === sel)) ops.push([sel, esc(sel)]);
+    document.getElementById('mm-pet').innerHTML = ops.map(([v, l]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${l}</option>`).join('');
   }
 
   function saveMed() {
