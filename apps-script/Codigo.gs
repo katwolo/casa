@@ -11,7 +11,7 @@
 //   { ok: true, ... }  o  { ok: false, error, codigo }
 // =====================================================================
 
-const VERSION = '12';
+const VERSION = '13';
 
 // Secciones de casa, en el orden de la portada.
 const LISTA_SECCIONES = ['comidas', 'botiquin', 'garaje', 'pesos', 'economia', 'notes'];
@@ -112,6 +112,15 @@ function autorizar() {
     console.log('Lectura de facturas (OCR de Drive): ✓');
   } catch (e) {
     console.log('Lectura de facturas (OCR de Drive): sin permiso (' + e.message + ')');
+  }
+  // Botiquín: avisos de las tomas en Google Calendar.
+  try {
+    const idCal = props.getProperty('BOTIQUIN_CALENDARIO_ID');
+    const cal = idCal ? CalendarApp.getCalendarById(idCal) : null;
+    if (cal) console.log('Calendario de medicación: ' + cal.getName() + ' ✓');
+    else console.log('Calendario de medicación: permiso ✓ (' + CalendarApp.getDefaultCalendar().getName() + '). Se creará con el primer tratamiento.');
+  } catch (e) {
+    console.log('Calendario de medicación: sin permiso (' + e.message + ')');
   }
   // Gemini: lectura de fotos y documentos en Notes, Garaje y Economía.
   if (!(props.getProperty('GEMINI_API_KEY') || '').trim()) {
