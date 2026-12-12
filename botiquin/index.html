@@ -526,6 +526,7 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
           <option value="gotas">Gotas</option>
           <option value="ampollas">Ampollas</option>
           <option value="parches">Parches</option>
+          <option value="pipetas">Pipetas</option>
           <option value="unidades">Unidades</option>
         </select>
       </div>
@@ -544,12 +545,7 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
       </select>
     </div>
     <div class="fg" id="mm-pet-row" style="display:none"><label>Mascota</label>
-      <select class="fc" id="mm-pet">
-        <option value="">Seleccionar…</option>
-        <option value="perro">Perro</option>
-        <option value="gato">Gato</option>
-        <option value="ambos">Ambos</option>
-      </select>
+      <select class="fc" id="mm-pet"></select>
     </div>
     <div class="fg"><label>Uso</label>
       <select class="fc" id="mm-uso">
@@ -602,6 +598,7 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
           <option value="sobres">Sobres</option>
           <option value="mg">mg</option>
           <option value="supositorios">Supositorios</option>
+          <option value="pipetas">Pipetas</option>
           <option value="unidades">Unidades</option>
         </select>
       </div>
@@ -650,12 +647,15 @@ body.solo-ver .tgl{pointer-events:none;opacity:.6}
       <div class="fg"><label for="ta-n1">Niño 2</label><input class="fc" id="ta-n1" type="text" maxlength="30"></div>
     </div>
     <div class="fg"><label for="ta-n2">Niño 3 (opcional)</label><input class="fc" id="ta-n2" type="text" maxlength="30"></div>
+    <div class="set-grp-ttl mt3">Mascotas</div>
+    <div id="ta-mascotas"></div>
+    <div class="f-hint" style="margin:-.375rem 0 .875rem">Deja el nombre en blanco para quitar una. Sus medicamentos del botiquín se eligen por estos nombres.</div>
     <div class="set-grp-ttl mt3">Adultos</div>
     <div class="f-row">
       <div class="fg"><label for="ta-admin">Tú (tu clave)</label><input class="fc" id="ta-admin" type="text" maxlength="30"></div>
       <div class="fg"><label for="ta-pareja">Tu pareja (su clave)</label><input class="fc" id="ta-pareja" type="text" maxlength="30"></div>
     </div>
-    <div class="f-hint" style="margin:-.375rem 0 .875rem">Un tratamiento puede ser para los niños o para vosotros. Con estos nombres se ve también quién ha dado cada toma.</div>
+    <div class="f-hint" style="margin:-.375rem 0 .875rem">Un tratamiento puede ser para los niños, para las mascotas o para vosotros. Con estos nombres se ve también quién ha dado cada toma.</div>
     <div class="fg"><label for="ta-cal">Calendario de Google</label><input class="fc" id="ta-cal" type="text" maxlength="30"></div>
     <div class="tm-info">
       <b>Para que el aviso suene en los dos móviles</b>
@@ -1008,7 +1008,7 @@ const App = (() => {
         <div class="med-tags">
           <span class="med-tag">${esc(m.unit)}</span>
           ${m.usage?`<span class="med-tag med-tag-blue">${esc(m.usage)}</span>`:''}
-          ${m.category?`<span class="med-tag med-tag-green">${esc(m.category)}${m.pet&&m.category==='animales'?' · '+esc(m.pet):''}</span>`:''}
+          ${m.category?`<span class="med-tag med-tag-green">${esc(m.category)}${m.pet&&m.category==='animales'?' · '+petLabel(m.pet):''}</span>`:''}
         </div>
         <div class="med-meta">
           <span class="chip c-stock ${ss}">📦 ${m.quantity} ${esc(m.unit)}</span>
@@ -1034,12 +1034,15 @@ const App = (() => {
   const TM_H = 36e5, TM_M = 6e4, TM_MAX = 150;
   const TM_COLORES = ['#EA580C', '#2563EB', '#7C3AED', '#CA8A04'];   // niños
   const TM_COLOR_ADULTO = { admin: '#0D9488', pareja: '#DB2777' };   // vosotros dos
+  const TM_COLORES_MASC = ['#65A30D', '#0284C7', '#A16207', '#C026D3', '#475569', '#BE123C'];   // mascotas
+  const TM_MASC_INI = [{ nombre: 'Gato 1', tipo: 'gato' }, { nombre: 'Gato 2', tipo: 'gato' }, { nombre: 'Perra', tipo: 'perro' }];
+  const TM_MASC_EMOJI = { gato: '🐱', perro: '🐶' };
   const TM_VISTAS = ['esfera', 'tarjetas', 'agenda'];
   let tmVista = 'esfera', tmSig = null, tmTic = 0;
   try { const v = localStorage.getItem('mh_tm_vista'); if (TM_VISTAS.includes(v)) tmVista = v; } catch (e) {}
 
   function tmVacio() {
-    return { config: { ninos: ['Bebé', 'Mayor'], nombres: { admin: 'Iván', pareja: 'Pareja' }, calendario: 'Medicación casa' }, pautas: [], tomas: [] };
+    return { config: { ninos: ['Bebé', 'Mayor'], mascotas: TM_MASC_INI, nombres: { admin: 'Iván', pareja: 'Pareja' }, calendario: 'Medicación casa' }, pautas: [], tomas: [] };
   }
   const tmSod = (ms = Date.now()) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const tmHora = ms => new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
@@ -1061,10 +1064,16 @@ const App = (() => {
   const tmNinos = () => (S.tm.config.ninos || []).filter(Boolean);
   const tmAdultos = () => ['admin', 'pareja'].map(r => (S.tm.config.nombres || {})[r]).filter(Boolean);
   // Para quién puede ser un tratamiento: los niños y los dos adultos.
-  const tmPersonas = () => [...new Set([...tmNinos(), ...tmAdultos()])];
+  const tmMascotas = () => ((S.tm && S.tm.config.mascotas) || TM_MASC_INI).filter(m => m && m.nombre);
+  const tmMascota = para => tmMascotas().find(m => m.nombre === para) || null;
+  const tmPersonas = () => [...new Set([...tmNinos(), ...tmAdultos(), ...tmMascotas().map(m => m.nombre)])];
+  // Nombre con su emoji si es una mascota.
+  const tmNombre = para => { const m = tmMascota(para); return m ? `${TM_MASC_EMOJI[m.tipo] || '🐾'} ${esc(para)}` : esc(para); };
   const tmColor = para => {
     const k = tmNinos().indexOf(para);
     if (k >= 0) return TM_COLORES[k % TM_COLORES.length];
+    const km = tmMascotas().findIndex(m => m.nombre === para);
+    if (km >= 0) return TM_COLORES_MASC[km % TM_COLORES_MASC.length];
     const n = S.tm.config.nombres || {};
     return para === n.admin ? TM_COLOR_ADULTO.admin : para === n.pareja ? TM_COLOR_ADULTO.pareja : '#64748B';
   };
@@ -1075,7 +1084,7 @@ const App = (() => {
     return l;
   };
   const tmQuien = rol => (S.tm.config.nombres || {})[rol] || rol || '';
-  const tmChip = para => `<span class="tm-kid" style="--c:${tmColor(para)}">${esc(para)}</span>`;
+  const tmChip = para => `<span class="tm-kid" style="--c:${tmColor(para)}">${tmNombre(para)}</span>`;
   const tmDosis = p => `${tmNum(p.dosis)} ${esc(p.unidad)}`;
   const tmPuedeEditar = () => PERMISO !== 'ver';
 
@@ -1364,7 +1373,7 @@ const App = (() => {
     if (!conectado()) { toast('Conecta este dispositivo a Casa (Ajustes) para crear avisos.', 'err'); return; }
     tmEditId = edit && edit.id ? edit.id : null;
     document.getElementById('nt-para').innerHTML = tmPersonas().map((n, i) =>
-      `<label class="tm-opt" style="--c:${tmColor(n)}"><input type="radio" name="nt-para" value="${esc(n)}"${i === 0 ? ' checked' : ''}>${esc(n)}</label>`).join('');
+      `<label class="tm-opt" style="--c:${tmColor(n)}"><input type="radio" name="nt-para" value="${esc(n)}"${i === 0 ? ' checked' : ''}>${tmNombre(n)}</label>`).join('');
     document.getElementById('nt-med').innerHTML = '<option value="">Otro (escribir el nombre)</option>' +
       S.meds.filter(m => !m.forSIGRE).map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${tmNum(m.quantity)} ${esc(m.unit)})</option>`).join('');
     ['nt-otro', 'nt-nombre', 'nt-dosis', 'nt-nota'].forEach(i => { document.getElementById(i).value = ''; });
@@ -1487,13 +1496,21 @@ const App = (() => {
     document.getElementById('ta-admin').value = c.nombres.admin || '';
     document.getElementById('ta-pareja').value = c.nombres.pareja || '';
     document.getElementById('ta-cal').value = c.calendario || '';
+    const ms = tmMascotas();
+    document.getElementById('ta-mascotas').innerHTML = [0, 1, 2, 3, 4].map(i => {
+      const m = ms[i] || { nombre: '', tipo: 'gato' };
+      return `<div class="f-row ta-masc">
+        <div class="fg"><label for="ta-m${i}">Mascota ${i + 1}${i >= ms.length ? ' (opcional)' : ''}</label><input class="fc" id="ta-m${i}" type="text" maxlength="30" value="${esc(m.nombre)}"></div>
+        <div class="fg"><label for="ta-mt${i}">Es</label><select class="fc" id="ta-mt${i}"><option value="gato"${m.tipo === 'gato' ? ' selected' : ''}>🐱 Gato</option><option value="perro"${m.tipo === 'perro' ? ' selected' : ''}>🐶 Perro</option></select></div>
+      </div>`;
+    }).join('');
     document.getElementById('ta-pareja-txt').textContent = c.nombres.pareja || 'tu pareja';
     document.getElementById('m-tm-ajustes').classList.add('active');
   }
   async function tmGuardarAjustes() {
     const v = id => document.getElementById(id).value.trim();
     // Los huecos se mandan tal cual: el script cambia el nombre en los tratamientos por posición.
-    const datos = { ninos: [v('ta-n0'), v('ta-n1'), v('ta-n2')], nombres: { admin: v('ta-admin'), pareja: v('ta-pareja') }, calendario: v('ta-cal') };
+    const datos = { ninos: [v('ta-n0'), v('ta-n1'), v('ta-n2')], mascotas: [0, 1, 2, 3, 4].map(i => ({ nombre: v('ta-m' + i), tipo: v('ta-mt' + i) })), nombres: { admin: v('ta-admin'), pareja: v('ta-pareja') }, calendario: v('ta-cal') };
     if (!datos.nombres.admin || !datos.nombres.pareja) return toast('Pon el nombre de los dos adultos', 'err');
     const btn = document.getElementById('ta-save');
     btn.disabled = true;
@@ -1582,19 +1599,35 @@ const App = (() => {
       document.getElementById('mm-uso').value    = m.usage || '';
       document.getElementById('mm-notes').value  = m.notes || '';
       document.getElementById('mm-sigre').checked= !!m.forSIGRE;
-      document.getElementById('mm-pet').value    = m.pet || '';
+      petOptions(m.pet || '');
     } else {
       ['mm-name','mm-qty','mm-min','mm-exp','mm-lab','mm-loc','mm-notes'].forEach(id=>document.getElementById(id).value='');
       document.getElementById('mm-unit').value='comprimidos';
       document.getElementById('mm-cat').value='';
       document.getElementById('mm-uso').value='';
       document.getElementById('mm-sigre').checked=false;
-      document.getElementById('mm-pet').value='';
+      petOptions('');
     }
     document.getElementById('mm-pet-row').style.display =
       document.getElementById('mm-cat').value === 'animales' ? '' : 'none';
     document.getElementById('m-med').classList.add('active');
     document.getElementById('mm-name').focus();
+  }
+
+  // Mascota de un medicamento: el nombre de una de ellas, o todos los gatos / perros / todas.
+  // 'gato', 'perro' y 'ambos' son los valores de antes y siguen valiendo.
+  const PET_GRUPOS = { gato: '🐱 Todos los gatos', perro: '🐶 Todos los perros', ambos: '🐾 Todas las mascotas' };
+  function petLabel(v) {
+    if (PET_GRUPOS[v]) return PET_GRUPOS[v];
+    const m = tmMascota(v);
+    return m ? `${TM_MASC_EMOJI[m.tipo] || '🐾'} ${esc(v)}` : esc(v);
+  }
+  function petOptions(sel) {
+    const ms = tmMascotas(), tipos = new Set(ms.map(m => m.tipo));
+    const ops = [['', 'Seleccionar…'], ...ms.map(m => [m.nombre, petLabel(m.nombre)]),
+      ...['gato', 'perro'].filter(t => tipos.has(t) || sel === t).map(t => [t, PET_GRUPOS[t]]), ['ambos', PET_GRUPOS.ambos]];
+    if (sel && !ops.some(o => o[0] === sel)) ops.push([sel, esc(sel)]);
+    document.getElementById('mm-pet').innerHTML = ops.map(([v, l]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${l}</option>`).join('');
   }
 
   function saveMed() {

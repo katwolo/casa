@@ -50,7 +50,7 @@ Si quieres no tener que pegar la URL en cada dispositivo, ponla también en `com
 | `NOTES_FOLDER_ID` | Tú, a mano | ID de la carpeta de fotos y grabaciones de Notes (`FOLDER_ID` en el código original: `1MSY4B9YGGNCExrQkpKkp7rWHCIaRtD_y`). |
 | `GEMINI_API_KEY` | Tú, a mano | Tu clave de la API de Gemini. Si falta o Gemini falla, cada sección usa su lector de antes. |
 | `BOTIQUIN_CALENDARIO_ID` | El script | Calendario de los avisos de medicación. Lo crea el script con el primer tratamiento. |
-| `BOTIQUIN_TOMAS_CONFIG` | Botiquín › Tratamientos › ⚙️ | Nombres de los niños, de los dos adultos y del calendario. |
+| `BOTIQUIN_TOMAS_CONFIG` | Botiquín › Tratamientos › ⚙️ | Nombres de los niños, de las mascotas (con si es gato o perro), de los dos adultos y del calendario. |
 | `CLAVE_PAREJA` | Ajustes | Clave de tu pareja. Se crea, cambia o quita desde Ajustes. |
 | `PERMISOS_PAREJA` | Ajustes | Ninguno / ver / editar en cada sección. |
 | `AVISO_EMAIL` | Ajustes | `si` para recibir un correo si alguien usa una clave incorrecta (como mucho uno por hora). |
@@ -85,7 +85,7 @@ Los navegadores guardan una copia de `comun/casa.js`, `comun/estilo.css` y `ajus
 
 ## Botiquín: tratamientos con avisos en Google Calendar
 
-En **Botiquín › Tratamientos** se crea un tratamiento para uno de los niños o para uno de vosotros: medicamento, dosis, cada cuántas horas, cuántos días y la primera toma. El script hace el resto:
+En **Botiquín › Tratamientos** se crea un tratamiento para uno de los niños, una de las mascotas o uno de vosotros: medicamento, dosis, cada cuántas horas, cuántos días y la primera toma. El script hace el resto:
 
 | Qué | Cómo |
 |---|---|
@@ -95,6 +95,8 @@ En **Botiquín › Tratamientos** se crea un tratamiento para uno de los niños 
 | Stock | Si el medicamento está en el botiquín, cada toma dada se descuenta de su cantidad, y se devuelve al deshacer. |
 | Editar | En un tratamiento en curso: para quién, medicamento, dosis, cada cuántas horas, días, aviso, nota y la hora de la siguiente toma. Las tomas ya dadas o saltadas se quedan como están, con su evento. Las pendientes se cancelan, se quitan sus avisos y se crean de nuevo con la pauta nueva. Los días se cuentan desde la primera toma (si aún no se ha dado ninguna, la primera toma también se puede cambiar). |
 | Finalizar / Borrar | Finalizar cancela las tomas pendientes y quita sus avisos. Borrar quita el tratamiento de la web y todos sus eventos (la fila queda en la hoja marcada como «borrada»). |
+
+Las mascotas se configuran en ⚙️ (al principio, «Gato 1», «Gato 2» y «Perra»). Si cambias el nombre de una, se cambia también en sus tratamientos y en sus medicamentos del botiquín, donde cada medicamento de animales se asigna a una mascota, a todos los gatos, a todos los perros o a todas.
 
 La web lo enseña de tres formas, a elegir en cada móvil: **Esfera** de 24 horas, **Tarjetas** (una por persona con su cuenta atrás) y **Agenda**. Debajo, la lista de tomas de hoy y las próximas 48 horas, y cada tratamiento con su progreso. Antes de dar una toma, avisa si falta más de media hora o si ya se dio otra hace poco.
 

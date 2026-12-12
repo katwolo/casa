@@ -253,12 +253,15 @@ const SECCION_BOTIQUIN = (function () {
   const hora_ = function (ms) { return Utilities.formatDate(new Date(ms), TZ, 'HH:mm'); };
   const num_ = function (n) { return String(Math.round(Number(n) * 100) / 100).replace('.', ','); };
 
+  const MASCOTAS_INICIALES = [{ nombre: 'Gato 1', tipo: 'gato' }, { nombre: 'Gato 2', tipo: 'gato' }, { nombre: 'Perra', tipo: 'perro' }];
   function config_() {
     let c = {};
     try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty(PROP_CFG) || '{}') || {}; } catch (e) {}
     const nombres = c.nombres || {};
     return {
       ninos: Array.isArray(c.ninos) ? c.ninos : ['Bebé', 'Mayor'],
+      // Mascotas: [{ nombre, tipo: 'gato' | 'perro' }]
+      mascotas: Array.isArray(c.mascotas) ? c.mascotas : MASCOTAS_INICIALES,
       nombres: { admin: nombres.admin || 'Iván', pareja: nombres.pareja || 'Pareja' },
       calendario: c.calendario || 'Medicación casa',
     };
@@ -586,8 +589,8 @@ const SECCION_BOTIQUIN = (function () {
     });
   }
 
-  // Nombres de los niños, de los adultos y del calendario. Un tratamiento puede
-  // ser para cualquiera de ellos: los niños o los dos adultos.
+  // Nombres de los niños, de las mascotas, de los adultos y del calendario. Un
+  // tratamiento puede ser para cualquiera de ellos.
   function guardarConfig(d) {
     const antes = config_();
     const limpia = function (v) { return String(v || '').trim().slice(0, 30); };
@@ -595,8 +598,13 @@ const SECCION_BOTIQUIN = (function () {
     const crudos = (Array.isArray(d.ninos) ? d.ninos : []).map(limpia).slice(0, 4);
     const ninos = crudos.filter(Boolean);
     const nombres = d.nombres || {};
+    // Mascotas: también por posición (con huecos) para cambiar el nombre en sus tratamientos.
+    const mascotasCrudas = (Array.isArray(d.mascotas) ? d.mascotas : antes.mascotas).slice(0, 6).map(function (m) {
+      return { nombre: limpia(m && m.nombre), tipo: m && m.tipo === 'perro' ? 'perro' : 'gato' };
+    });
     const nuevo = {
       ninos: ninos,
+      mascotas: mascotasCrudas.filter(function (m) { return m.nombre; }),
       nombres: { admin: limpia(nombres.admin) || antes.nombres.admin, pareja: limpia(nombres.pareja) || antes.nombres.pareja },
       calendario: limpia(d.calendario) || antes.calendario,
     };
@@ -604,6 +612,12 @@ const SECCION_BOTIQUIN = (function () {
       // Si cambia el nombre de alguien, se cambia también en sus tratamientos.
       const cambios = {};
       antes.ninos.forEach(function (n, k) { if (crudos[k] && crudos[k] !== n) cambios[n] = crudos[k]; });
+      if (Array.isArray(d.mascotas)) {
+        antes.mascotas.forEach(function (m, k) {
+          const n = mascotasCrudas[k] && mascotasCrudas[k].nombre;
+          if (n && n !== m.nombre) cambios[m.nombre] = n;
+        });
+      }
       ['admin', 'pareja'].forEach(function (r) {
         if (nuevo.nombres[r] !== antes.nombres[r]) cambios[antes.nombres[r]] = nuevo.nombres[r];
       });
@@ -615,6 +629,16 @@ const SECCION_BOTIQUIN = (function () {
           if (c) { f[P.Para] = c; tocado = true; }
         });
         if (tocado) guardarTodo_(tp);
+        // Y en los medicamentos de esa mascota (columna Mascota del botiquín).
+        try {
+          const h = hoja('medicaments'), col = h.cfg.COLS.MASCOTA, n = h.sheet.getLastRow();
+          if (n > 1) {
+            const r = h.sheet.getRange(2, col, n - 1, 1), vals = r.getValues();
+            let cambiado = false;
+            vals.forEach(function (v) { const c = cambios[String(v[0])]; if (c) { v[0] = c; cambiado = true; } });
+            if (cambiado) r.setValues(vals);
+          }
+        } catch (e) { /* sin hoja de medicamentos: nada que cambiar */ }
       }
       PropertiesService.getScriptProperties().setProperty(PROP_CFG, JSON.stringify(nuevo));
       if (nuevo.calendario !== antes.calendario) {
